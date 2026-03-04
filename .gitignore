@@ -1,0 +1,107 @@
+################################
+# MATLAB 相关文件
+################################
+# MATLAB 自动保存文件
+*.asv
+*.m~
+
+# MATLAB 编译文件
+*.mex*
+*.p
+
+# MATLAB 缓存
+slprj/
+*.slxc
+
+# MATLAB 用户数据
+.matlab/
+
+################################
+# 数据文件（大型文件）
+################################
+# 原始数据文件夹
+rawdata/
+
+# CNT EEG 数据文件（可选，根据需要调整）
+# *.cnt
+# *.dpa
+
+# 其他常见数据文件
+*.mat
+*.dat
+*.bin
+
+################################
+# 操作系统文件
+################################
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+.directory
+.Trash-*
+
+################################
+# IDE 和编辑器
+################################
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# JetBrains IDEs
+.idea/
+*.iml
+
+# Vim
+[._]*.s[a-v][a-z]
+[._]*.sw[a-p]
+[._]s[a-rt-v][a-z]
+[._]ss[a-gi-z]
+[._]sw[a-p]
+
+# Emacs
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+
+################################
+# 通用文件
+################################
+# 日志文件
+*.log
+
+# 临时文件
+*.tmp
+*.temp
+*~
+*.bak
+*.swp
+*.swo
+
+# 压缩文件（可选）
+# *.zip
+# *.rar
+# *.7z
+# *.tar.gz
+
+# 输出和结果文件夹（根据需要调整）
+output/
+results/
+figures/

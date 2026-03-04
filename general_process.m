@@ -59,33 +59,33 @@ for sub = 1:n_subj
     %% extract ERP epochs without baseline correction
     % extract ERP epochs for each event type, without baseline correction
     for e = 1:length(event_types)
-        ERP = erp_extract(EEG, sub_id, event_types{e});
+        EEG = erp_extract(EEG, sub_id, event_types{e});
         % save EEG sets
         setname = [sub_name '_' event_types{e} '_raw'];
-        ERP.setname = setname;
-        pop_saveset(ERP, 'filename', setname, 'filepath', output_path);
+        EEG.setname = setname;
+        pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
     
         %% calculate baseline manually
         % need a trials x channels matrix for each subject, averaged over time points in baseline window
         baseline_window = [-500, 0]; % in milliseconds
         % baseline fixation
-        baseline_data = extract_baseline(ERP, baseline_window);
+        baseline_data = extract_baseline(EEG, baseline_window);
 
         %% calculate ERP with baseline correction
-        ERP = erp_baseline_correction(ERP, baseline_data);
+        EEG = erp_baseline_correction(EEG, baseline_data);
         
         %% artifact reject
-        ERP = artifact_reject(ERP);
-        ERP = pop_summary_AR_erp_detection(ERP, sprintf('%s/%s_%s_as.txt', output_path, sub_name, event_types{e}));
-        sub_info{sub, 10} = length(find(ERP.reject.rejmanual))/ERP.trials;
+        EEG = artifact_reject(EEG);
+        EEG = pop_summary_AR_erp_detection(EEG, sprintf('%s/%s_as.txt', output_path, event_types{e}));
+        sub_info{sub, 10} = length(find(EEG.reject.rejmanual))/EEG.trials;
 
         %% save final preprocessed data
         setname = [sub_name '_' event_types{e} '_clean'];
-        ERP.setname = setname;
-        pop_saveset(ERP, 'filename', setname, 'filepath', output_path);
-        bin_counts = zeros(1, length(ERP.EVENTLIST.bdf)); 
-        for i = 1:length(ERP.EVENTLIST.bdf)
-            sub_info{sub, i+2} = sum([ERP.EVENTLIST.eventinfo.bini] == i);
+        EEG.setname = setname;
+        pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
+        bin_counts = zeros(1, length(EEG.EVENTLIST.bdf)); 
+        for i = 1:length(EEG.EVENTLIST.bdf)
+            sub_info{sub, i+2} = sum([EEG.EVENTLIST.eventinfo.bini] == i);
         end
     end
 end

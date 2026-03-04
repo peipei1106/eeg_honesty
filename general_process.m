@@ -1,11 +1,14 @@
 clear;
 
-output_path = './output/preprocessed';
-rawdata_path = './rawdata';
+output_path_root = './output/preprocessed';
+rawdata_path = './rawdata/';
 
-cond_names = {'low', 'mid', 'high'};
-folder_names = {'d', 'z', 'g'};
+cond_names = {'low', 'mid', 'high'};    % 低、中、高条件
+folder_names = {'d', 'z', 'g'};         % 对应的文件夹名称
+% 三种条件下具体的金钱数额
 point_levels = {{'0.01', '0.02', '0.03'}, {'0.1', '0.2', '0.3'}, {'1', '2', '3'}};
+% 事件类型：预测正反面、出现结果、进行决策、做出反应、呈现金钱反馈
+event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback'};
 
 cdt_files = dir(fullfile(rawdata_path, '**/*.cdt'));
 n_subj = length(cdt_files);
@@ -16,10 +19,14 @@ for sub = 1:n_subj
     sub_id = sprintf('s%03d', sub);
     raw_file = cdt_files(sub);
     [~, sub_name, ~] = fileparts(raw_file.name);
-    input_path = [rawdata_path '/' folder_names{cond}];
+    input_path = [rawdata_path folder_names{cond}];
+    output_path = fullfile(output_path_root, sub_name);
+    if ~exist(output_path, 'dir')
+        mkdir(output_path);
+    end
     %% preprocessing
     setname = [sub_id '_prep'];
-    if isfile([output_path, setname '.set'])
+    if isfile([output_path, filesep, setname '.set'])
         EEG = pop_loadset(setname, output_path);
     else
         ALLEEG = cell(3,1);
@@ -49,33 +56,36 @@ for sub = 1:n_subj
     EEG.setname = setname;
     pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
         
-    %% summary artifact rejection
-    EEG = erp_extract(EEG, output_path);
+    %% extract ERP epochs without baseline correction
+    % extract ERP epochs for each event type, without baseline correction
+    for e = 1:length(event_types)
+        ERP = erp_extract(EEG, sub_id, event_types{e});
+        % save EEG sets
+        setname = [sub_name '_' event_types{e} '_raw'];
+        ERP.setname = setname;
+        pop_saveset(ERP, 'filename', setname, 'filepath', output_path);
     
-    
-    %% save EEG sets
-    setname = [sub_name '_complete'];
-    EEG.setname = setname;
-    pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
+        %% calculate baseline manually
+        % need a trials x channels matrix for each subject, averaged over time points in baseline window
+        baseline_window = [-500, 0]; % in milliseconds
+        % baseline fixation
+        baseline_data = extract_baseline(ERP, baseline_window);
 
-    %% calculate baseline manually
-    % need a trial x channel matrix for each subject, averaged over time points in baseline window
-    baseline_window = [-500, 0]; % in milliseconds
-    % baseline fixation
-    baseline_data = extract_baseline(EEG, baseline_window);
+        %% calculate ERP with baseline correction
+        ERP = erp_baseline_correction(ERP, baseline_data);
+        
+        %% artifact reject
+        ERP = artifact_reject(ERP);
+        ERP = pop_summary_AR_erp_detection(ERP, sprintf('%s/%s_%s_as.txt', output_path, sub_name, event_types{e}));
+        sub_info{sub, 10} = length(find(ERP.reject.rejmanual))/ERP.trials;
 
-    %% calculate ERP with baseline correction
-    event_type = {'prediction', 'outcome', 'decision', 'response', 'feedback'};
-    ERP_set = extract_erp(EEG, baseline_data);
-    
-    EEG = artifact_reject(EEG);
-    EEG = pop_summary_AR_eeg_detection(EEG, sprintf('%s/%s_artifact summary.txt', output_path, sub_name));
-    sub_info{sub, 10} = length(find(EEG.reject.rejmanual))/EEG.trials;
-    setname = [sub_name '_epoch'];
-    EEG.setname = setname;
-    pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
-    bin_counts = zeros(1, length(EEG.EVENTLIST.bdf)); 
-    for i = 1:length(EEG.EVENTLIST.bdf)
-        sub_info{sub, i+2} = sum([EEG.EVENTLIST.eventinfo.bini] == i);
+        %% save final preprocessed data
+        setname = [sub_name '_' event_types{e} '_clean'];
+        ERP.setname = setname;
+        pop_saveset(ERP, 'filename', setname, 'filepath', output_path);
+        bin_counts = zeros(1, length(ERP.EVENTLIST.bdf)); 
+        for i = 1:length(ERP.EVENTLIST.bdf)
+            sub_info{sub, i+2} = sum([ERP.EVENTLIST.eventinfo.bini] == i);
+        end
     end
 end

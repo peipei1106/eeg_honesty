@@ -1,7 +1,7 @@
 function baseline = extract_baseline(EEG, time_window)
     % Extract baseline data from EEG structure
     % time_window: [start_time, end_time] in milliseconds
-    % Returns baseline data matrix (channels x time points)
+    % Output: baseline data matrix (trials x channels)
 
     % Convert time window from ms to data points
     srate = EEG.srate;
@@ -9,5 +9,6 @@ function baseline = extract_baseline(EEG, time_window)
     end_point = round((time_window(2) / 1000) * srate) + EEG.xmin * srate + 1;
 
     % Extract baseline data
-    baseline = EEG.data(:, start_point:end_point, :);
+    baseline = mean(EEG.data(:, start_point:end_point, :), 2); % average over time points in baseline window
+    baseline = permute(baseline, [2, 1, 3]); % rearrange to trial x channel
 end

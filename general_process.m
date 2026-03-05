@@ -76,7 +76,7 @@ for sub = 1:n_subj
         
         %% artifact reject
         EEG = artifact_reject(EEG);
-        EEG = pop_summary_AR_erp_detection(EEG, sprintf('%s/%s_as.txt', output_path, event_types{e}));
+        EEG = pop_summary_AR_eeg_detection(EEG, sprintf('%s/%s_as.txt', output_path, event_types{e}));
         sub_info{sub, 10} = length(find(EEG.reject.rejmanual))/EEG.trials;
 
         %% save final preprocessed data
@@ -87,5 +87,10 @@ for sub = 1:n_subj
         for i = 1:length(EEG.EVENTLIST.bdf)
             sub_info{sub, i+2} = sum([EEG.EVENTLIST.eventinfo.bini] == i);
         end
+
+        %% compute ERP and save as .erp file
+        ERP = compute_erp(EEG, sub_id, event_types{e});
+        erpname = ERP.erpname;
+        pop_savemyerp(ERP, 'filename', strcat(erpname, '.erp'), 'filepath', output_path);
     end
 end

@@ -1,7 +1,7 @@
 # 诚实行为脑电
 ## 项目结构
 
-- `./rawdata/`：`.cdt`格式原始脑电数据，分三种条件（低、中、高）
+- `./rawdata/`：`.cnt`格式原始脑电数据，分三种条件（低、中、高）
 - `./doc/`：项目相关文档
 - `./output/`：中间过程文件
   - 以被试为子文件夹
@@ -15,6 +15,17 @@
 *待补充*
 
 ## analytical procedure
+
+### 运行环境
+
+- MATLAB
+
+确保安装以下工具箱：
+
+- EEGLAB
+  - ERPLAB
+  - ICLabel
+  - neuroscanio
 
 ### 常规流程
 

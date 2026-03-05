@@ -10,14 +10,14 @@ point_levels = {{'0.01', '0.02', '0.03'}, {'0.1', '0.2', '0.3'}, {'1', '2', '3'}
 % 事件类型：预测正反面、出现结果、进行决策、做出反应、呈现金钱反馈
 event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback'};
 
-cdt_files = dir(fullfile(rawdata_path, '**/*.cdt'));
-n_subj = length(cdt_files);
+cnt_files = dir(fullfile(rawdata_path, '**/*.cnt'));
+n_subj = length(cnt_files);
 
 %% preprocess data.
 for sub = 1:n_subj
     %% configure
     sub_id = sprintf('s%03d', sub);
-    raw_file = cdt_files(sub);
+    raw_file = cnt_files(sub);
     [~, sub_name, ~] = fileparts(raw_file.name);
     input_path = [rawdata_path folder_names{cond}];
     output_path = fullfile(output_path_root, sub_name);
@@ -59,7 +59,7 @@ for sub = 1:n_subj
     %% extract ERP epochs without baseline correction
     % extract ERP epochs for each event type, without baseline correction
     for e = 1:length(event_types)
-        EEG = erp_extract(EEG, sub_id, event_types{e});
+        EEG = extract_erp(EEG, sub_id, event_types{e});
         % save EEG sets
         setname = [sub_name '_' event_types{e} '_raw'];
         EEG.setname = setname;

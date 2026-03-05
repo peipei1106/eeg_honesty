@@ -13,7 +13,7 @@ event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback'};
 cnt_files = dir(fullfile(rawdata_path, '**/*.cnt'));
 n_subj = length(cnt_files);
 
-%% preprocess data.
+%% preprocess data
 for sub = 1:n_subj
     %% configure
     sub_id = sprintf('s%03d', sub);
@@ -33,6 +33,7 @@ for sub = 1:n_subj
         for cond = 1:3
             ALLEEG{cond} = pop_loadcnt(fullfile(input_path, raw_file.name), 'dataformat', 'Curry Binary', 'memmapfile', '');
         end
+        % Merge all conditions, though they were not recored at the same time
         EEG = pop_mergeset(ALLEEG, [1,2,3]);
         clear ALLEEG;
         EEG = pop_reref(EEG, [33 43]); % M1 M2; check
@@ -43,12 +44,14 @@ for sub = 1:n_subj
         EEG  = pop_basicfilter(EEG, 1:60, 'Boundary', 'boundary', 'Cutoff', 50, ...
                 'Design', 'notch', 'Filter', 'PMnotch', 'Order', 180, 'RemoveDC', 'on' );
         EEG = eeg_checkset(EEG);
+        % WARN: we are applying ICA on the merged dataset
+        % Better to visual inspect for the first few subjects
         EEG = eeg_ica(EEG);
         setname = [sub_id '_prep'];
         EEG.setname = setname;
         pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
     end
-    %% artifact reject
+    %% remove artifact components according to ICLable
     art = find(EEG.reject.gcompreject)';
     EEG = pop_subcomp(EEG, art, 0, 0);
     EEG = eeg_checkset(EEG);
@@ -66,12 +69,17 @@ for sub = 1:n_subj
         pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
     
         %% calculate baseline manually
-        % need a trials x channels matrix for each subject, averaged over time points in baseline window
-        baseline_window = [-500, 0]; % in milliseconds
-        % baseline fixation
-        baseline_data = extract_baseline(EEG, baseline_window);
+        % Only extract baseline once
+        % Baseline should cover the last 500ms of the fixation period
+        if e == 1
+            % need a trials x channels matrix for each subject, averaged over time points in baseline window
+            baseline_window = [-500, 0]; % in milliseconds
+            % baseline fixation
+            baseline_data = extract_baseline(EEG, baseline_window);
+        end
 
         %% calculate ERP with baseline correction
+        % All event types share the same baseline
         EEG = erp_baseline_correction(EEG, baseline_data);
         
         %% artifact reject

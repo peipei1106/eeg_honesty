@@ -8,7 +8,7 @@ folder_names = {'d', 'z', 'g'};         % 对应的文件夹名称
 % 三种条件下具体的金钱数额
 point_levels = {{'0.01', '0.02', '0.03'}, {'0.1', '0.2', '0.3'}, {'1', '2', '3'}};
 % 事件类型：预测正反面、出现结果、进行决策、做出反应、呈现金钱反馈
-event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback'};
+event_types = {'Prediction', 'HeadTail', 'PredictionCorrect', 'FJ', 'GainLost'};
 
 cnt_files = dir(fullfile(rawdata_path, '**/*.cnt'));
 n_subj = length(cnt_files);

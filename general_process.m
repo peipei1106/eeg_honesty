@@ -20,7 +20,6 @@ for sub = 1:n_subj
     sub_id = sprintf('s%03d', sub);
     raw_file = cnt_files(sub);
     [~, sub_name, ~] = fileparts(raw_file.name);
-    input_path = [rawdata_path folder_names{cond}];
     output_path = fullfile(output_path_root, sub_name);
     if ~exist(output_path, 'dir')
         mkdir(output_path);
@@ -32,6 +31,7 @@ for sub = 1:n_subj
     else
         ALLEEG = cell(3,1);
         for cond = 1:3
+            input_path = [rawdata_path folder_names{cond}];
             ALLEEG{cond} = pop_loadcnt(fullfile(input_path, raw_file.name), 'dataformat', 'Curry Binary', 'memmapfile', '');
         end
         % Merge all conditions, though they were not recored at the same time

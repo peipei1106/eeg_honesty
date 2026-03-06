@@ -12,6 +12,7 @@ event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback'};
 
 cnt_files = dir(fullfile(rawdata_path, '**/*.cnt'));
 n_subj = length(cnt_files);
+sub_info = cell(n_subj, 2 + length(event_types)); % 存储每个被试的基本信息和每种事件类型的trial数量
 
 %% preprocess data
 for sub = 1:n_subj

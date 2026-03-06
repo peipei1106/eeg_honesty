@@ -10,17 +10,50 @@ point_levels = {{'0.01', '0.02', '0.03'}, {'0.1', '0.2', '0.3'}, {'1', '2', '3'}
 % 事件类型：预测正反面、出现结果、进行决策、做出反应、呈现金钱反馈
 event_types = {'Prediction', 'HeadTail', 'PredictionCorrect', 'FJ', 'GainLost'};
 
-cnt_files = dir(fullfile(rawdata_path, '**/*.cnt'));
-n_subj = length(cnt_files);
+%% Find all complete subjects (with all 3 conditions)
+fprintf('Scanning for complete subjects...\n');
+complete_subjects = {};
+
+% 扫描第一个条件文件夹获取所有被试ID
+cond_path = fullfile(rawdata_path, folder_names{1});
+cnt_files_cond1 = dir(fullfile(cond_path, '*.cnt'));
+
+for i = 1:length(cnt_files_cond1)
+    file_name = cnt_files_cond1(i).name;
+    % 提取被试ID (文件格式: sub_id-{cond}.cnt)
+    parts = strsplit(file_name, '-');
+    sub_id = parts{1};
+    
+    % 检查是否在所有三个条件中都存在
+    all_exist = true;
+    for cond = 1:3
+        cond_path_check = fullfile(rawdata_path, folder_names{cond});
+        expected_file = fullfile(cond_path_check, [sub_id '-' folder_names{cond} '.cnt']);
+        if ~isfile(expected_file)
+            all_exist = false;
+            break;
+        end
+    end
+    
+    if all_exist
+        complete_subjects{end+1} = sub_id;
+    end
+end
+
+n_subj = length(complete_subjects);
+fprintf('Found %d complete subjects\n', n_subj);
+
+if n_subj == 0
+    error('No complete subjects found!');
+end
+
 sub_info = cell(n_subj, 2 + length(event_types)); % 存储每个被试的基本信息和每种事件类型的trial数量
 
 %% preprocess data
 for sub = 1:n_subj
     %% configure
-    sub_id = sprintf('s%03d', sub);
-    raw_file = cnt_files(sub);
-    [~, sub_name, ~] = fileparts(raw_file.name);
-    output_path = fullfile(output_path_root, sub_name);
+    sub_id = complete_subjects{sub};
+    output_path = fullfile(output_path_root, sub_id);
     if ~exist(output_path, 'dir')
         mkdir(output_path);
     end
@@ -29,10 +62,11 @@ for sub = 1:n_subj
     if isfile([output_path, filesep, setname '.set'])
         EEG = pop_loadset(setname, output_path);
     else
-        ALLEEG = cell(3,1);
         for cond = 1:3
-            input_path = [rawdata_path folder_names{cond}];
-            ALLEEG{cond} = pop_loadcnt(fullfile(input_path, raw_file.name), 'dataformat', 'Curry Binary', 'memmapfile', '');
+            cond_path = fullfile(rawdata_path, folder_names{cond});
+            file_name = [sub_id '-' folder_names{cond} '.cnt'];
+            file_path = fullfile(cond_path, file_name);
+            ALLEEG(cond) = pop_loadcnt(file_path, 'dataformat', 'Curry Binary', 'memmapfile', '');
         end
         % Merge all conditions, though they were not recored at the same time
         EEG = pop_mergeset(ALLEEG, [1,2,3]);
@@ -56,7 +90,7 @@ for sub = 1:n_subj
     art = find(EEG.reject.gcompreject)';
     EEG = pop_subcomp(EEG, art, 0, 0);
     EEG = eeg_checkset(EEG);
-    setname = [sub_name '_clean'];
+    setname = [sub_id '_clean'];
     EEG.setname = setname;
     pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
         
@@ -65,7 +99,7 @@ for sub = 1:n_subj
     for e = 1:length(event_types)
         EEG = extract_erp(EEG, sub_id, event_types{e});
         % save EEG sets
-        setname = [sub_name '_' event_types{e} '_raw'];
+        setname = [sub_id '_' event_types{e} '_raw'];
         EEG.setname = setname;
         pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
     
@@ -89,7 +123,7 @@ for sub = 1:n_subj
         sub_info{sub, 10} = length(find(EEG.reject.rejmanual))/EEG.trials;
 
         %% save final preprocessed data
-        setname = [sub_name '_' event_types{e} '_clean'];
+        setname = [sub_id '_' event_types{e} '_clean'];
         EEG.setname = setname;
         pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
         bin_counts = zeros(1, length(EEG.EVENTLIST.bdf)); 

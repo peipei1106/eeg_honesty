@@ -124,7 +124,7 @@ for sub = 1:n_subj
     EEG = eeg_checkset(EEG);
     setname = [sub_id '_ica'];
     EEG.setname = setname;
-    pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
+    % pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
         
     %% extract ERP epochs without baseline correction
     % extract ERP epochs for each event type, without baseline correction
@@ -177,8 +177,7 @@ for sub = 1:n_subj
 
         %% compute ERP and save as .erp file
         ERP = compute_erp(EEG, event_types{e});
-        erpname = ERP.erpname;
-        pop_savemyerp(ERP, 'filename', strcat(erpname, '.erp'), 'filepath', output_path_sub);
+        pop_savemyerp(ERP, 'filename', [sub_id '_' event_types{e} '.erp'], 'filepath', output_path_sub);
     end
 end
 

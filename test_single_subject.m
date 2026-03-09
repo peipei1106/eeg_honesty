@@ -4,7 +4,7 @@
 clear;
 
 % ========== Configuration ==========
-output_path_root = './output/preprocessed';
+output_path_root = './output';
 rawdata_path = './rawdata/';
 
 cond_names = {'low', 'mid', 'high'};    % 低、中、高条件
@@ -60,18 +60,19 @@ end
 
 % ========== Process single subject ==========
 sub_id = complete_subjects{sub_test};
-output_path = fullfile(output_path_root, sub_id);
+output_path_sub = fullfile(output_path_root, sub_id);
 
 fprintf('\nProcessing subject: %s\n', sub_id);
-fprintf('Output path: %s\n', output_path);
+fprintf('Subject output path: %s\n', output_path_sub);
 
-if ~exist(output_path, 'dir')
-    mkdir(output_path);
-end
+check_path(output_path_sub);
 
 %% preprocessing
-setname = [sub_id '_prep'];
-if isfile([output_path, filesep, setname '.set'])
+setname = [sub_id '_prep.set'];
+output_path = [output_path_sub, '/preprocessed'];
+check_path(output_path);
+
+if isfile([output_path, filesep, setname])
     fprintf('Loading existing preprocessed data...\n');
     EEG = pop_loadset(setname, output_path);
 else
@@ -106,7 +107,7 @@ else
     fprintf('  Applying notch filter at 50 Hz...\n');
     EEG = pop_basicfilter(EEG, 1:60, 'Boundary', 'boundary', 'Cutoff', 50, ...
             'Design', 'notch', 'Filter', 'PMnotch', 'Order', 180, 'RemoveDC', 'on' );
-    
+    EEG=pop_chanedit(EEG, {'lookup','C:\\Users\\HP\\Documents\\MATLAB\\fieldtrip-20220202\\template\\electrode\\standard_1020.elc'});
     EEG = eeg_checkset(EEG);
     
     fprintf('  Running ICA...\n');
@@ -125,7 +126,7 @@ fprintf('  Found %d artifact components\n', length(art));
 EEG = pop_subcomp(EEG, art, 0, 0);
 EEG = eeg_checkset(EEG);
 
-setname = [sub_id '_clean'];
+setname = [sub_id '_ica'];
 EEG.setname = setname;
 pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
 
@@ -133,7 +134,8 @@ pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
 fprintf('\nExtracting ERP epochs...\n');
 for e = 1:length(event_types)
     fprintf('  Processing event type: %s\n', event_types{e});
-    EEG = extract_erp(EEG, sub_id, event_types{e});
+    latency = [-500, 1000]; % in milliseconds
+    EEG = extract_erp(EEG, sub_id, event_types{e}, latency);
     
     % save EEG sets
     setname = [sub_id '_' event_types{e} '_raw'];
@@ -165,11 +167,13 @@ for e = 1:length(event_types)
     pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
 
     %% compute ERP and save as .erp file
+    output_path = [output_path_sub, '/erp'];
+    check_path(output_path);
     fprintf('    Computing ERP...\n');
-    ERP = compute_erp(EEG, sub_id, event_types{e});
+    ERP = compute_erp(EEG, event_types{e});
     erpname = ERP.erpname;
     pop_savemyerp(ERP, 'filename', strcat(erpname, '.erp'), 'filepath', output_path);
 end
 
 fprintf('\nProcessing completed for subject %s!\n', sub_id);
-fprintf('Output saved to: %s\n', output_path);
+fprintf('Output saved to: %s\n', output_path_sub);

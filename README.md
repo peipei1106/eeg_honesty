@@ -22,6 +22,7 @@
 
 确保安装以下工具箱：
 
+- Fieldtrip
 - EEGLAB
   - ERPLAB
   - ICLabel

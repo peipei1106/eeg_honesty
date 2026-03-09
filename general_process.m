@@ -1,6 +1,6 @@
 clear;
 
-output_path_root = './output/preprocessed';
+output_path_root = './output';
 rawdata_path = './rawdata/';
 
 cond_names = {'low', 'mid', 'high'};    % 低、中、高条件
@@ -53,20 +53,19 @@ sub_info = cell(n_subj, 2 + length(event_types)); % 存储每个被试的基本�
 for sub = 1:n_subj
     %% configure
     sub_id = complete_subjects{sub};
-    output_path = fullfile(output_path_root, sub_id);
-    if ~exist(output_path, 'dir')
-        mkdir(output_path);
-    end
+    output_path_sub = fullfile(output_path_root, sub_id);
+    output_path = fullfile(output_path_sub, filesep, 'preprocessed');
+    check_path(output_path);
     %% preprocessing
-    setname = [sub_id '_prep'];
-    if isfile([output_path, filesep, setname '.set'])
+    setname = [sub_id '_prep.set'];
+    if isfile([output_path, filesep, setname])
         EEG = pop_loadset(setname, output_path);
     else
         for cond = 1:3
             cond_path = fullfile(rawdata_path, folder_names{cond});
             file_name = [sub_id '-' folder_names{cond} '.cnt'];
             file_path = fullfile(cond_path, file_name);
-            ALLEEG(cond) = pop_loadcnt(file_path, 'dataformat', 'Curry Binary', 'memmapfile', '');
+            ALLEEG(cond) = pop_loadcnt(file_path, 'memmapfile', '');
         end
         % Merge all conditions, though they were not recored at the same time
         EEG = pop_mergeset(ALLEEG, [1,2,3]);
@@ -90,7 +89,7 @@ for sub = 1:n_subj
     art = find(EEG.reject.gcompreject)';
     EEG = pop_subcomp(EEG, art, 0, 0);
     EEG = eeg_checkset(EEG);
-    setname = [sub_id '_clean'];
+    setname = [sub_id '_ica'];
     EEG.setname = setname;
     pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
         
@@ -132,6 +131,8 @@ for sub = 1:n_subj
         end
 
         %% compute ERP and save as .erp file
+        output_path = [output_path_sub, '/erp'];
+        check_path(output_path);
         ERP = compute_erp(EEG, sub_id, event_types{e});
         erpname = ERP.erpname;
         pop_savemyerp(ERP, 'filename', strcat(erpname, '.erp'), 'filepath', output_path);

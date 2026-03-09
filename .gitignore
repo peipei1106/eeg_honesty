@@ -62,25 +62,6 @@ $RECYCLE.BIN/
 .vscode/
 *.code-workspace
 
-# JetBrains IDEs
-.idea/
-*.iml
-
-# Vim
-[._]*.s[a-v][a-z]
-[._]*.sw[a-p]
-[._]s[a-rt-v][a-z]
-[._]ss[a-gi-z]
-[._]sw[a-p]
-
-# Emacs
-\#*\#
-/.emacs.desktop
-/.emacs.desktop.lock
-*.elc
-auto-save-list
-tramp
-
 ################################
 # 通用文件
 ################################
@@ -95,11 +76,6 @@ tramp
 *.swp
 *.swo
 
-# 压缩文件（可选）
-# *.zip
-# *.rar
-# *.7z
-# *.tar.gz
 
 # 输出和结果文件夹（根据需要调整）
 output/

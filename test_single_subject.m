@@ -107,7 +107,7 @@ else
     fprintf('  Applying notch filter at 50 Hz...\n');
     EEG = pop_basicfilter(EEG, 1:60, 'Boundary', 'boundary', 'Cutoff', 50, ...
             'Design', 'notch', 'Filter', 'PMnotch', 'Order', 180, 'RemoveDC', 'on' );
-    EEG=pop_chanedit(EEG, {'lookup','C:\\Users\\HP\\Documents\\MATLAB\\fieldtrip-20220202\\template\\electrode\\standard_1020.elc'});
+    EEG=pop_chanedit(EEG, {'lookup','./external/standard_1020.elc'});
     EEG = eeg_checkset(EEG);
     
     fprintf('  Running ICA...\n');

@@ -77,6 +77,7 @@ for sub = 1:n_subj
                 'Design', 'butter', 'Filter', 'bandpass', 'Order',  2, 'RemoveDC', 'on' );
         EEG  = pop_basicfilter(EEG, 1:60, 'Boundary', 'boundary', 'Cutoff', 50, ...
                 'Design', 'notch', 'Filter', 'PMnotch', 'Order', 180, 'RemoveDC', 'on' );
+        EEG=pop_chanedit(EEG, {'lookup','./external/standard_1020.elc'});
         EEG = eeg_checkset(EEG);
         % WARN: we are applying ICA on the merged dataset
         % Better to visual inspect for the first few subjects

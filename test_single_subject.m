@@ -69,12 +69,10 @@ check_path(output_path_sub);
 
 %% preprocessing
 setname = [sub_id '_prep.set'];
-output_path = [output_path_sub, '/preprocessed'];
-check_path(output_path);
 
-if isfile([output_path, filesep, setname])
+if isfile([output_path_sub, filesep, setname])
     fprintf('Loading existing preprocessed data...\n');
-    EEG = pop_loadset(setname, output_path);
+    EEG = pop_loadset(setname, output_path_sub);
 else
     fprintf('Starting preprocessing...\n');
     for cond = 1:3
@@ -115,7 +113,7 @@ else
     
     setname = [sub_id '_prep'];
     EEG.setname = setname;
-    pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
+    pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
     fprintf('Preprocessing completed. Data saved.\n\n');
 end
 
@@ -128,7 +126,7 @@ EEG = eeg_checkset(EEG);
 
 setname = [sub_id '_ica'];
 EEG.setname = setname;
-pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
+pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
 
 %% extract ERP epochs without baseline correction
 fprintf('\nExtracting ERP epochs...\n');
@@ -140,7 +138,7 @@ for e = 1:length(event_types)
     % save EEG sets
     setname = [sub_id '_' event_types{e} '_raw'];
     EEG.setname = setname;
-    pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
+    pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
 
     %% calculate baseline manually
     % Only extract baseline once
@@ -157,22 +155,20 @@ for e = 1:length(event_types)
     %% artifact reject
     fprintf('    Performing artifact rejection...\n');
     EEG = artifact_reject(EEG);
-    EEG = pop_summary_AR_eeg_detection(EEG, sprintf('%s/%s_as.txt', output_path, event_types{e}));
+    EEG = pop_summary_AR_eeg_detection(EEG, sprintf('%s/%s_as.txt', output_path_sub, event_types{e}));
     reject_rate = length(find(EEG.reject.rejmanual))/EEG.trials;
     fprintf('      Rejection rate: %.2f%%\n', reject_rate * 100);
 
     %% save final preprocessed data
     setname = [sub_id '_' event_types{e} '_clean'];
     EEG.setname = setname;
-    pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
+    pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
 
     %% compute ERP and save as .erp file
-    output_path = [output_path_sub, '/erp'];
-    check_path(output_path);
     fprintf('    Computing ERP...\n');
     ERP = compute_erp(EEG, event_types{e});
     erpname = ERP.erpname;
-    pop_savemyerp(ERP, 'filename', strcat(erpname, '.erp'), 'filepath', output_path);
+    pop_savemyerp(ERP, 'filename', strcat(erpname, '.erp'), 'filepath', output_path_sub);
 end
 
 fprintf('\nProcessing completed for subject %s!\n', sub_id);

@@ -54,12 +54,10 @@ for sub = 1:n_subj
     %% configure
     sub_id = complete_subjects{sub};
     output_path_sub = fullfile(output_path_root, sub_id);
-    output_path = fullfile(output_path_sub, filesep, 'preprocessed');
-    check_path(output_path);
     %% preprocessing
     setname = [sub_id '_prep.set'];
-    if isfile([output_path, filesep, setname])
-        EEG = pop_loadset(setname, output_path);
+    if isfile([output_path_sub, filesep, setname])
+        EEG = pop_loadset(setname, output_path_sub);
     else
         for cond = 1:3
             cond_path = fullfile(rawdata_path, folder_names{cond});
@@ -84,7 +82,7 @@ for sub = 1:n_subj
         EEG = eeg_ica(EEG);
         setname = [sub_id '_prep'];
         EEG.setname = setname;
-        pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
+        pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
     end
     %% remove artifact components according to ICLable
     art = find(EEG.reject.gcompreject)';
@@ -92,7 +90,7 @@ for sub = 1:n_subj
     EEG = eeg_checkset(EEG);
     setname = [sub_id '_ica'];
     EEG.setname = setname;
-    pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
+    pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
         
     %% extract ERP epochs without baseline correction
     % extract ERP epochs for each event type, without baseline correction
@@ -101,7 +99,7 @@ for sub = 1:n_subj
         % save EEG sets
         setname = [sub_id '_' event_types{e} '_raw'];
         EEG.setname = setname;
-        pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
+        pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
     
         %% calculate baseline manually
         % Only extract baseline once
@@ -119,23 +117,21 @@ for sub = 1:n_subj
         
         %% artifact reject
         EEG = artifact_reject(EEG);
-        EEG = pop_summary_AR_eeg_detection(EEG, sprintf('%s/%s_as.txt', output_path, event_types{e}));
+        EEG = pop_summary_AR_eeg_detection(EEG, sprintf('%s/%s_as.txt', output_path_sub, event_types{e}));
         sub_info{sub, 10} = length(find(EEG.reject.rejmanual))/EEG.trials;
 
         %% save final preprocessed data
         setname = [sub_id '_' event_types{e} '_clean'];
         EEG.setname = setname;
-        pop_saveset(EEG, 'filename', setname, 'filepath', output_path);
+        pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
         bin_counts = zeros(1, length(EEG.EVENTLIST.bdf)); 
         for i = 1:length(EEG.EVENTLIST.bdf)
             sub_info{sub, i+2} = sum([EEG.EVENTLIST.eventinfo.bini] == i);
         end
 
         %% compute ERP and save as .erp file
-        output_path = [output_path_sub, '/erp'];
-        check_path(output_path);
         ERP = compute_erp(EEG, sub_id, event_types{e});
         erpname = ERP.erpname;
-        pop_savemyerp(ERP, 'filename', strcat(erpname, '.erp'), 'filepath', output_path);
+        pop_savemyerp(ERP, 'filename', strcat(erpname, '.erp'), 'filepath', output_path_sub);
     end
 end

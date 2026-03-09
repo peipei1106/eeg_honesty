@@ -23,10 +23,10 @@
 确保安装以下工具箱：
 
 - Fieldtrip
-- EEGLAB
-  - ERPLAB
+- EEGLAB2025
+  - ERPLAB12.10
   - ICLabel
-  - neuroscanio
+  - neuroscanio1.8
 
 ### 常规流程
 

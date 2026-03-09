@@ -10,7 +10,7 @@ rawdata_path = './rawdata/';
 cond_names = {'low', 'mid', 'high'};    % 低、中、高条件
 folder_names = {'d', 'z', 'g'};         % 对应的文件夹名称
 point_levels = {{'0.01', '0.02', '0.03'}, {'0.1', '0.2', '0.3'}, {'1', '2', '3'}};
-event_types = {'Prediction', 'HeadTail', 'PredictionCorrect', 'FJ', 'GainLost'};
+event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback'};
 
 % ========== Find all complete subjects (with all 3 conditions) ==========
 fprintf('Scanning for complete subjects...\n');
@@ -89,23 +89,36 @@ else
     EEG = pop_mergeset(ALLEEG, [1,2,3]);
     clear ALLEEG;
     
-    fprintf('  Re-referencing to M1 M2...\n');
-    EEG = pop_reref(EEG, [33 43]);
+    fprintf('  Removing channels (TRIGGER, CB1, CB2)...\n');
+    EEG = pop_select(EEG, 'rmchannel',{'TRIGGER', 'CB1', 'CB2'});
     
-    fprintf('  Removing channels (HEO, VEO, TRIGGER, CB1, CB2)...\n');
-    EEG = pop_select(EEG, 'rmchannel',{'HEO','VEO','TRIGGER', 'CB1', 'CB2'});
-    
-    fprintf('  Resampling to 500 Hz...\n');
-    EEG = pop_resample(EEG, 500);
+    fprintf('  Resampling to 1000 Hz...\n');
+    EEG = pop_resample(EEG, 1000);
     
     fprintf('  Applying bandpass filter (0.05-30 Hz)...\n');
-    EEG = pop_basicfilter(EEG, 1:60, 'Boundary', 'boundary', 'Cutoff', [0.05 30], ...
+    EEG = pop_basicfilter(EEG, 1:62, 'Boundary', 'boundary', 'Cutoff', [0.05 30], ...
             'Design', 'butter', 'Filter', 'bandpass', 'Order',  2, 'RemoveDC', 'on' );
     
     fprintf('  Applying notch filter at 50 Hz...\n');
-    EEG = pop_basicfilter(EEG, 1:60, 'Boundary', 'boundary', 'Cutoff', 50, ...
+    EEG = pop_basicfilter(EEG, 1:62, 'Boundary', 'boundary', 'Cutoff', 50, ...
             'Design', 'notch', 'Filter', 'PMnotch', 'Order', 180, 'RemoveDC', 'on' );
     EEG=pop_chanedit(EEG, {'lookup','./external/standard_1020.elc'});
+
+    fprintf('  Identifying bad channels...\n');
+    original_chanlocs = EEG.chanlocs;
+    EEG = clean_rawdata(EEG, ...
+        'FlatlineCriterion',5, ...        % remove channels flat >5 s
+        'ChannelCriterion',0.8, ...       % min correlation with neighbors
+        'LineNoiseCriterion',4, ...       % excessive line noise
+        'Highpass','off', ...
+        'BurstCriterion','off', ...
+        'WindowCriterion','off');
+
+    fprintf('  Interpolating bad channels...\n');
+    EEG = pop_interp(EEG, original_chanlocs, 'spherical');
+
+    fprintf('  Re-referencing to M1 M2...\n');
+    EEG = pop_reref(EEG, {'M1', 'M2'});
     EEG = eeg_checkset(EEG);
     
     fprintf('  Running ICA...\n');
@@ -149,9 +162,10 @@ for e = 1:length(event_types)
     end
 
     %% calculate ERP with baseline correction
-    fprintf('    Applying baseline correction...\n');
-    EEG = erp_baseline_correction(EEG, baseline_data);
-    
+    if e ~= 5
+        fprintf('    Applying baseline correction...\n');
+        EEG = erp_baseline_correction(EEG, baseline_data);
+    end
     %% artifact reject
     fprintf('    Performing artifact rejection...\n');
     EEG = artifact_reject(EEG);

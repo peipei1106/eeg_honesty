@@ -86,14 +86,11 @@ else
     
     % Merge all conditions
     fprintf('  Merging conditions...\n');
-    EEG = pop_mergeset(ALLEEG, [1,2,3]);
+    EEG = pop_mergeset(ALLEEG, [2,1,3]);
     clear ALLEEG;
     
     fprintf('  Removing channels (TRIGGER, CB1, CB2)...\n');
     EEG = pop_select(EEG, 'rmchannel',{'TRIGGER', 'CB1', 'CB2'});
-    
-    fprintf('  Resampling to 1000 Hz...\n');
-    EEG = pop_resample(EEG, 1000);
     
     fprintf('  Applying bandpass filter (0.05-30 Hz)...\n');
     EEG = pop_basicfilter(EEG, 1:62, 'Boundary', 'boundary', 'Cutoff', [0.05 30], ...
@@ -106,13 +103,12 @@ else
 
     fprintf('  Identifying bad channels...\n');
     original_chanlocs = EEG.chanlocs;
-    EEG = clean_rawdata(EEG, ...
-        'FlatlineCriterion',5, ...        % remove channels flat >5 s
-        'ChannelCriterion',0.8, ...       % min correlation with neighbors
-        'LineNoiseCriterion',4, ...       % excessive line noise
-        'Highpass','off', ...
-        'BurstCriterion','off', ...
-        'WindowCriterion','off');
+    EEG = clean_artifacts(EEG, ...
+            'FlatlineCriterion',5, ...        % remove channels flat >5 s
+            'ChannelCriterion',0.8, ...       % min correlation with neighbors
+            'Highpass','off', ...
+            'BurstCriterion','off', ...
+            'WindowCriterion','off');
 
     fprintf('  Interpolating bad channels...\n');
     EEG = pop_interp(EEG, original_chanlocs, 'spherical');
@@ -139,50 +135,57 @@ EEG = eeg_checkset(EEG);
 
 setname = [sub_id '_ica'];
 EEG.setname = setname;
-pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
 
 %% extract ERP epochs without baseline correction
 fprintf('\nExtracting ERP epochs...\n');
+latency = [-500, 1000]; % in milliseconds
 for e = 1:length(event_types)
     fprintf('  Processing event type: %s\n', event_types{e});
-    latency = [-500, 1000]; % in milliseconds
-    EEG = extract_erp(EEG, sub_id, event_types{e}, latency);
+    
+    event = event_types{e};
+
+    if e >= 3
+        EEG_event = edit_event(EEG, event);
+        EEG_event = extract_erp(EEG_event, sub_id, event, latency);
+    else
+        EEG_event = extract_erp(EEG, sub_id, event, latency);
+    end
     
     % save EEG sets
-    setname = [sub_id '_' event_types{e} '_raw'];
-    EEG.setname = setname;
-    pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
+    setname = [sub_id '_' event '_raw'];
+    EEG_event.setname = setname;
 
     %% calculate baseline manually
     % Only extract baseline once
     if e == 1
         baseline_window = [-500, 0]; % in milliseconds
         fprintf('    Extracting baseline (window: %d to %d ms)...\n', baseline_window(1), baseline_window(2));
-        baseline_data = extract_baseline(EEG, baseline_window);
+        baseline_data = extract_baseline(EEG_event, baseline_window);
     end
 
     %% calculate ERP with baseline correction
     if e ~= 5
         fprintf('    Applying baseline correction...\n');
-        EEG = erp_baseline_correction(EEG, baseline_data);
+        EEG_event = erp_baseline_correction(EEG_event, baseline_data);
     end
     %% artifact reject
     fprintf('    Performing artifact rejection...\n');
-    EEG = artifact_reject(EEG);
-    EEG = pop_summary_AR_eeg_detection(EEG, sprintf('%s/%s_as.txt', output_path_sub, event_types{e}));
-    reject_rate = length(find(EEG.reject.rejmanual))/EEG.trials;
+    EEG = artifact_reject(EEG_event);
+    EEG = pop_summary_AR_eeg_detection(EEG_event, sprintf('%s/%s_as.txt', output_path_sub, event_types{e}));
+    reject_rate = length(find(EEG_event.reject.rejmanual))/EEG_event.trials;
     fprintf('      Rejection rate: %.2f%%\n', reject_rate * 100);
 
     %% save final preprocessed data
     setname = [sub_id '_' event_types{e} '_clean'];
-    EEG.setname = setname;
-    pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
+    EEG_event.setname = setname;
+    pop_saveset(EEG_event, 'filename', setname, 'filepath', output_path_sub);
 
     %% compute ERP and save as .erp file
     fprintf('    Computing ERP...\n');
-    ERP = compute_erp(EEG, event_types{e});
+    ERP = compute_erp(EEG_event, event_types{e});
     erpname = ERP.erpname;
-    pop_savemyerp(ERP, 'filename', strcat(erpname, '.erp'), 'filepath', output_path_sub);
+    erp_filename = [sub_id '_' event '.erp'];
+    pop_savemyerp(ERP, 'filename', erp_filename, 'filepath', output_path_sub);
 end
 
 fprintf('\nProcessing completed for subject %s!\n', sub_id);

@@ -56,11 +56,18 @@ for e = 1:length(event_types)
     sub_info.([event_types{e} '_artifact_trials']) = zeros(n_subj, 1);
 end
 
+%% Initialize ERP file paths storage
+erp_file_paths = {};
+for e = 1:length(event_types)
+    erp_file_paths.(event_types{e}) = {};
+end
+
 %% preprocess data
 for sub = 1:n_subj
     %% configure
     sub_id = complete_subjects{sub};
     output_path_sub = fullfile(output_path_root, sub_id);
+    check_path(output_path_sub);
     cond_order = [2, 1, 3]; % Assuming the order of conditions is the same for all subjects; modify if needed
     % Store subject ID
     sub_info.subject_id{sub} = sub_id;
@@ -86,17 +93,17 @@ for sub = 1:n_subj
         EEG = pop_mergeset(ALLEEG, cond_order);
         clear ALLEEG;
         EEG = pop_select(EEG, 'rmchannel',{'TRIGGER', 'CB1', 'CB2'});
-        EEG = pop_resample(EEG, 1000);
+        % EEG = pop_resample(EEG, 1000);  % No need to resample as it is already at 1000 Hz
         EEG = pop_basicfilter(EEG, 1:62, 'Boundary', 'boundary', 'Cutoff', [0.05 30], ...
             'Design', 'butter', 'Filter', 'bandpass', 'Order',  2, 'RemoveDC', 'on' );
         EEG = pop_basicfilter(EEG, 1:62, 'Boundary', 'boundary', 'Cutoff', 50, ...
             'Design', 'notch', 'Filter', 'PMnotch', 'Order', 180, 'RemoveDC', 'on' );
         % Store original channel labels before clean up
+        EEG=pop_chanedit(EEG, {'lookup','./external/standard_1020.elc'});
         original_chanlocs = EEG.chanlocs;
-        EEG = clean_rawdata(EEG, ...
-            'FlatlineCriterion',5, ...        % remove channels flat >5 s
-            'ChannelCriterion',0.8, ...       % min correlation with neighbors
-            'LineNoiseCriterion',4, ...       % excessive line noise
+        EEG = clean_artifacts(EEG, ...
+            'FlatlineCriterion',10, ...        % remove channels flat >5 s
+            'ChannelCriterion',0.7, ...       % min correlation with neighbors
             'Highpass','off', ...
             'BurstCriterion','off', ...
             'WindowCriterion','off');
@@ -128,56 +135,70 @@ for sub = 1:n_subj
         
     %% extract ERP epochs without baseline correction
     % extract ERP epochs for each event type, without baseline correction
+    latency = [-500, 1000]; % in milliseconds
     for e = 1:length(event_types)
-        EEG = extract_erp(EEG, sub_id, event_types{e});
+        event = event_types{e};
+
+        if e >= 3
+            EEG_event = edit_event(EEG, event);
+            EEG_event = extract_erp(EEG_event, sub_id, event, latency);
+        else
+            EEG_event = extract_erp(EEG, sub_id, event, latency);
+        end
+
         % save EEG sets
-        setname = [sub_id '_' event_types{e} '_raw'];
-        EEG.setname = setname;
-        pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
+        setname = [sub_id '_' event '_raw'];
+        EEG_event.setname = setname;
+        % pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
     
         % Record total epochs before artifact rejection
         total_epochs = EEG.trials;
-        EEG = artifact_reject(EEG);
-        EEG = pop_summary_AR_eeg_detection(EEG, sprintf('%s/%s_as.txt', output_path_sub, event_types{e}));
-        
+        EEG_event = artifact_reject(EEG_event);
+        EEG_event = pop_summary_AR_eeg_detection(EEG_event, sprintf('%s/%s_as.txt', output_path_sub, event));
+
         %% Record epoch and artifact information
-        sub_info.([event_types{e} '_total_epochs'])(sub) = total_epochs;
+        sub_info.([event '_total_epochs'])(sub) = total_epochs;
         % Count trials marked as artifacts
-        if isfield(EEG.reject, 'rejmanual')
-            artifact_count = sum(EEG.reject.rejmanual);
-        elseif isfield(EEG, 'EVENTLIST') && isfield(EEG.EVENTLIST, 'trialsperbin')
+        if isfield(EEG_event.reject, 'rejmanual')
+            artifact_count = sum(EEG_event.reject.rejmanual);
+        elseif isfield(EEG_event, 'EVENTLIST') && isfield(EEG_event.EVENTLIST, 'trialsperbin')
             % Alternative: calculate from rejected trials in ERPLAB
-            artifact_count = sum(EEG.reject.rejmanual | EEG.reject.rejthresh);
+            artifact_count = sum(EEG_event.reject.rejmanual | EEG_event.reject.rejthresh);
         else
             artifact_count = 0;
         end
-        sub_info.([event_types{e} '_artifact_trials'])(sub) = artifact_count;
+        sub_info.([event '_artifact_trials'])(sub) = artifact_count;
         % Baseline should cover the last 500ms of the fixation period
         if e == 1
             % need a trials x channels matrix for each subject, averaged over time points in baseline window
             baseline_window = [-500, 0]; % in milliseconds
             % baseline fixation
-            baseline_data = extract_baseline(EEG, baseline_window);
+            baseline_data = extract_baseline(EEG_event, baseline_window);
         end
 
         %% calculate ERP with baseline correction
         % All event types share the same baseline
         if e ~= 5
             fprintf('    Applying baseline correction...\n');
-            EEG = erp_baseline_correction(EEG, baseline_data);
+            EEG_event = erp_baseline_correction(EEG_event, baseline_data);
         end
         %% artifact reject
-        EEG = artifact_reject(EEG);
-        EEG = pop_summary_AR_eeg_detection(EEG, sprintf('%s/%s_as.txt', output_path_sub, event_types{e}));
+        EEG_event = artifact_reject(EEG_event);
+        EEG_event = pop_summary_AR_eeg_detection(EEG_event, sprintf('%s/%s_as.txt', output_path_sub, event));
 
         %% save final preprocessed data
-        setname = [sub_id '_' event_types{e} '_clean'];
-        EEG.setname = setname;
-        pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
+        setname = [sub_id '_' event '_clean'];
+        EEG_event.setname = setname;
+        pop_saveset(EEG_event, 'filename', setname, 'filepath', output_path_sub);
 
         %% compute ERP and save as .erp file
-        ERP = compute_erp(EEG, event_types{e});
-        pop_savemyerp(ERP, 'filename', [sub_id '_' event_types{e} '.erp'], 'filepath', output_path_sub);
+        ERP = compute_erp(EEG_event, event);
+        erp_filename = [sub_id '_' event '.erp'];
+        pop_savemyerp(ERP, 'filename', erp_filename, 'filepath', output_path_sub);
+        
+        %% Record ERP file absolute path
+        erp_full_path = fullfile(output_path_sub, erp_filename);
+        erp_file_paths.(event){end+1} = erp_full_path;
     end
 end
 
@@ -189,3 +210,36 @@ T = struct2table(sub_info);
 csv_filename = fullfile(output_path_root, 'subject_info.csv');
 writetable(T, csv_filename);
 fprintf('Subject information saved to: %s\n', csv_filename);
+
+%% Save ERP file paths for each event type
+fprintf('\nSaving ERP file paths lists...\n');
+for e = 1:length(event_types)
+    event_type = event_types{e};
+    erp_list_filename = fullfile(output_path_root, [event_type '_erp_list.txt']);
+    % Open file for writing
+    fid = fopen(erp_list_filename, 'w');
+    if fid == -1
+        error('Cannot open file %s for writing', erp_list_filename);
+    end
+    % Write each ERP file path
+    for i = 1:length(erp_file_paths.(event_type))
+        fprintf(fid, '%s\n', erp_file_paths.(event_type){i});
+    end
+    fclose(fid);
+    fprintf('ERP file paths for %s saved to: %s\n', event_type, erp_list_filename);
+end
+ 
+%% Compute grand average ERP for each event type
+fprintf('\nComputing grand average ERP for each event type...\n');
+for e = 1:length(event_types)
+    event_type = event_types{e};
+    erp_files = erp_file_paths.(event_type);
+    if ~isempty(erp_files)
+        ERP = pop_grandaverage(erp_files, 'stddev', 'on');
+        grand_erp_filename = fullfile(output_path_root, ['GERP_' event_type '.erp']);
+        pop_savemyerp(ERP, 'filename', grand_erp_filename, 'filepath', output_path_root);
+        fprintf('Grand average ERP for %s saved to: %s\n', event_type, grand_erp_filename);
+    else
+        fprintf('No ERP files found for event type: %s\n', event_type);
+    end
+end

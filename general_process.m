@@ -137,12 +137,18 @@ for sub = start_sub:end_sub
         EEG = pop_interp(EEG, original_chanlocs, 'spherical');
         EEG = pop_reref(EEG, {'M1', 'M2'});
         EEG = eeg_checkset(EEG);
-        EEG = eeg_ica(EEG);
+        nchan = size(EEG.data, 1);
+        EEG = pop_runica(EEG, 'icatype', 'runica', 'reorder', 'on', 'chanind', 1:62);
+        EEG = eeg_checkset(EEG);
         setname = [sub_id '_prep'];
         EEG.setname = setname;
         pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
     end
     %% remove artifact components according to ICLable
+    % ic_types = {'Brain' 'Muscle' 'Eye' 'Heart' 'Line Noise' 'Channel Noise' 'Other'}
+    threshold = [0 0; 0.9 1; 0.9 1; 0 0; 0 0; 0.9 1; 0 0];
+    EEG = iclabel(EEG);
+    EEG = pop_icflag(EEG, threshold);
     art = find(EEG.reject.gcompreject)';
     EEG = pop_subcomp(EEG, art, 0, 0);
     EEG = eeg_checkset(EEG);

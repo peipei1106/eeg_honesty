@@ -111,7 +111,7 @@ for sub = start_sub:end_sub
         EEG = pop_basicfilter(EEG, 1:62, 'Boundary', '-99', 'Cutoff', 50, ...
             'Design', 'notch', 'Filter', 'PMnotch', 'Order', 180, 'RemoveDC', 'on' );
         % Store original channel labels before clean up
-        EEG = pop_chanedit(EEG, {'lookup','./external/standard_1020.elc'});
+        EEG = pop_chanedit(EEG, 'lookup','./external/standard_1020.elc');
         original_chanlocs = EEG.chanlocs;
         protected_channels = {'M1', 'M2', 'HEO', 'VEO'};
         EEG_tmp = pop_select(EEG, 'rmchannel', protected_channels);

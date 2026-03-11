@@ -97,19 +97,20 @@ for sub = 1:n_subj
             'Design', 'notch', 'Filter', 'PMnotch', 'Order', 180, 'RemoveDC', 'on' );
         % Store original channel labels before clean up
         EEG = pop_chanedit(EEG, {'lookup','./external/standard_1020.elc'});
+        original_chanlocs = EEG.chanlocs;
         protected_channels = {'M1', 'M2', 'HEO', 'VEO'};
         EEG_tmp = pop_select(EEG, 'rmchannel', protected_channels);
-        original_chanlocs = EEG.chanlocs;
+        before_chanlocs = EEG_tmp.chanlocs;
         EEG_tmp = clean_artifacts(EEG_tmp, ...
-            'FlatlineCriterion',8, ...        % remove channels flat > 8 s
+            'FlatlineCriterion',10, ...        % remove channels flat > 8 s
             'ChannelCriterion',0.7, ...       % min correlation with neighbors
             'Highpass','off', ...
             'BurstCriterion','off', ...
             'WindowCriterion','off');
         % Identify bad channels that were removed
         remaining_labels = {EEG_tmp.chanlocs.labels};
-        original_labels = {original_chanlocs.labels};
-        bad_channels = setdiff(original_labels, remaining_labels);
+        before_labels = {before_chanlocs.labels};
+        bad_channels = setdiff(before_labels, remaining_labels);
         fprintf('\nSubject %s: Identified bad channels: %s\n', sub_id, strjoin(bad_channels, ', '));
         % Store bad channel information for this subject
         if ~isempty(bad_channels)

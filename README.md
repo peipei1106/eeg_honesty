@@ -38,6 +38,8 @@
   - clean_rawdata
   - neuroscanio1.8
 
+**注意检查**：EEGLAB配置文件中应设置“增加-99事件作为分隔符”。以数字格式处理`EEG.event.type`。
+
 ### 常规流程
 
 - 读取每个被试所有条件的数据，合并数据

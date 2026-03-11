@@ -106,9 +106,9 @@ for sub = start_sub:end_sub
         clear ALLEEG;
         EEG = pop_select(EEG, 'rmchannel',{'TRIGGER', 'CB1', 'CB2'});
         % EEG = pop_resample(EEG, 1000);  % No need to resample as it is already at 1000 Hz
-        EEG = pop_basicfilter(EEG, 1:62, 'Boundary', 'boundary', 'Cutoff', [0.05 30], ...
+        EEG = pop_basicfilter(EEG, 1:62, 'Boundary', '-99', 'Cutoff', [0.05 30], ...
             'Design', 'butter', 'Filter', 'bandpass', 'Order',  2, 'RemoveDC', 'on' );
-        EEG = pop_basicfilter(EEG, 1:62, 'Boundary', 'boundary', 'Cutoff', 50, ...
+        EEG = pop_basicfilter(EEG, 1:62, 'Boundary', '-99', 'Cutoff', 50, ...
             'Design', 'notch', 'Filter', 'PMnotch', 'Order', 180, 'RemoveDC', 'on' );
         % Store original channel labels before clean up
         EEG = pop_chanedit(EEG, {'lookup','./external/standard_1020.elc'});
@@ -133,7 +133,7 @@ for sub = start_sub:end_sub
         else
             sub_info.bad_channels_interpolated{sub} = 'none';
         end
-        EEG = pop_select(EEG, 'nochannel', bad_channels);
+        EEG = pop_select(EEG, 'rmchannel', bad_channels);
         EEG = pop_interp(EEG, original_chanlocs, 'spherical');
         EEG = pop_reref(EEG, {'M1', 'M2'});
         EEG = eeg_checkset(EEG);

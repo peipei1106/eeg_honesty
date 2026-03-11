@@ -1,5 +1,5 @@
 function EEG = edit_event(EEG, event)
-event_types = [EEG.event.type];
+event_list = [EEG.event.type];
 
 if ~ischar(event) && ~isstring(event)
     error('Input "event" must be a character vector or string.');
@@ -44,7 +44,7 @@ end
 
 rules = marker_list.(event);
 mapped_triggers = new_triggers.(event);
-n_events = length(event_types);
+n_events = length(event_list);
 replaced_idx = false(1, n_events);
 max_cross_events = 5;
 
@@ -53,13 +53,13 @@ for i = 1:n_events
         start_codes = rules{j, 1};
         end_code = rules{j, 2};
 
-        if ismember(event_types(i), start_codes)
+        if ismember(event_list(i), start_codes)
             search_end = min(i + max_cross_events, n_events);
             for k = (i + 1):search_end
-                if ~replaced_idx(k) && event_types(k) == end_code
+                if ~replaced_idx(k) && event_list(k) == end_code
                     % Directly replace the original end event with the new code.
                     EEG.event(k).type = mapped_triggers(j);
-                    event_types(k) = mapped_triggers(j);
+                    event_list(k) = mapped_triggers(j);
                     replaced_idx(k) = true;
                     break;
                 end

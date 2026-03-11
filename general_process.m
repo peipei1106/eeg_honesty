@@ -57,10 +57,7 @@ for e = 1:length(event_types)
 end
 
 %% Initialize ERP file paths storage
-erp_file_paths = {};
-for e = 1:length(event_types)
-    erp_file_paths.(event_types{e}) = {};
-end
+% ERP path lists will be generated after processing by scanning output folders.
 
 %% preprocess data
 for sub = 1:n_subj
@@ -99,24 +96,28 @@ for sub = 1:n_subj
         EEG = pop_basicfilter(EEG, 1:62, 'Boundary', 'boundary', 'Cutoff', 50, ...
             'Design', 'notch', 'Filter', 'PMnotch', 'Order', 180, 'RemoveDC', 'on' );
         % Store original channel labels before clean up
-        EEG=pop_chanedit(EEG, {'lookup','./external/standard_1020.elc'});
+        EEG = pop_chanedit(EEG, {'lookup','./external/standard_1020.elc'});
+        protected_channels = {'M1', 'M2', 'HEO', 'VEO'};
+        EEG_tmp = pop_select(EEG, 'rmchannel', protected_channels);
         original_chanlocs = EEG.chanlocs;
-        EEG = clean_artifacts(EEG, ...
-            'FlatlineCriterion',10, ...        % remove channels flat >5 s
+        EEG_tmp = clean_artifacts(EEG_tmp, ...
+            'FlatlineCriterion',8, ...        % remove channels flat > 8 s
             'ChannelCriterion',0.7, ...       % min correlation with neighbors
             'Highpass','off', ...
             'BurstCriterion','off', ...
             'WindowCriterion','off');
         % Identify bad channels that were removed
-        remaining_labels = {EEG.chanlocs.labels};
+        remaining_labels = {EEG_tmp.chanlocs.labels};
         original_labels = {original_chanlocs.labels};
         bad_channels = setdiff(original_labels, remaining_labels);
+        fprintf('\nSubject %s: Identified bad channels: %s\n', sub_id, strjoin(bad_channels, ', '));
         % Store bad channel information for this subject
         if ~isempty(bad_channels)
             sub_info.bad_channels_interpolated{sub} = strjoin(bad_channels, ', ');
         else
             sub_info.bad_channels_interpolated{sub} = 'none';
         end
+        EEG = pop_select(EEG, 'nochannel', bad_channels);
         EEG = pop_interp(EEG, original_chanlocs, 'spherical');
         EEG = pop_reref(EEG, {'M1', 'M2'});
         EEG = eeg_checkset(EEG);
@@ -195,11 +196,20 @@ for sub = 1:n_subj
         ERP = compute_erp(EEG_event, event);
         erp_filename = [sub_id '_' event '.erp'];
         pop_savemyerp(ERP, 'filename', erp_filename, 'filepath', output_path_sub);
-        
-        %% Record ERP file absolute path
-        erp_full_path = fullfile(output_path_sub, erp_filename);
-        erp_file_paths.(event){end+1} = erp_full_path;
     end
+
+    %% Save per-subject information to this subject folder
+    sub_info_sub = struct();
+    sub_info_sub.subject_id = sub_info.subject_id(sub);
+    sub_info_sub.bad_channels_interpolated = sub_info.bad_channels_interpolated(sub);
+    for e = 1:length(event_types)
+        event = event_types{e};
+        sub_info_sub.([event '_total_epochs']) = sub_info.([event '_total_epochs'])(sub);
+        sub_info_sub.([event '_artifact_trials']) = sub_info.([event '_artifact_trials'])(sub);
+    end
+    T_sub = struct2table(sub_info_sub);
+    sub_csv_filename = fullfile(output_path_sub, 'subject_info.csv');
+    writetable(T_sub, sub_csv_filename);
 end
 
 %% Save subject information to CSV
@@ -213,21 +223,7 @@ fprintf('Subject information saved to: %s\n', csv_filename);
 
 %% Save ERP file paths for each event type
 fprintf('\nSaving ERP file paths lists...\n');
-for e = 1:length(event_types)
-    event_type = event_types{e};
-    erp_list_filename = fullfile(output_path_root, [event_type '_erp_list.txt']);
-    % Open file for writing
-    fid = fopen(erp_list_filename, 'w');
-    if fid == -1
-        error('Cannot open file %s for writing', erp_list_filename);
-    end
-    % Write each ERP file path
-    for i = 1:length(erp_file_paths.(event_type))
-        fprintf(fid, '%s\n', erp_file_paths.(event_type){i});
-    end
-    fclose(fid);
-    fprintf('ERP file paths for %s saved to: %s\n', event_type, erp_list_filename);
-end
+erp_file_paths = save_erp_path_lists(output_path_root, event_types);
  
 %% Compute grand average ERP for each event type
 fprintf('\nComputing grand average ERP for each event type...\n');

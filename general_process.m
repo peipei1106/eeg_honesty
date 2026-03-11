@@ -1,4 +1,7 @@
 clear;
+clc;
+
+load('eeg_op.mat', 'eeg_op'); % load EEG processing options
 
 output_path_root = './output';
 rawdata_path = './rawdata/';
@@ -56,11 +59,23 @@ for e = 1:length(event_types)
     sub_info.([event_types{e} '_artifact_trials']) = zeros(n_subj, 1);
 end
 
-%% Initialize ERP file paths storage
-% ERP path lists will be generated after processing by scanning output folders.
+%% Initializing
+start_sub = eeg_op.start_sub;
+end_sub = eeg_op.end_sub;
 
+% if a propotion
+if start_sub < 1
+    start_sub = floor(n_subj * start_sub);
+end
+
+% if a propotion
+if end_sub <= 1
+    end_sub = ceil(n_subj * end_sub);
+end
+
+fprintf('\n     Processing subjects from %d to %d...\n', start_sub, end_sub);
 %% preprocess data
-for sub = 1:n_subj
+for sub = start_sub:end_sub
     %% configure
     sub_id = complete_subjects{sub};
     output_path_sub = fullfile(output_path_root, sub_id);
@@ -102,7 +117,7 @@ for sub = 1:n_subj
         EEG_tmp = pop_select(EEG, 'rmchannel', protected_channels);
         before_chanlocs = EEG_tmp.chanlocs;
         EEG_tmp = clean_artifacts(EEG_tmp, ...
-            'FlatlineCriterion',10, ...        % remove channels flat > 8 s
+            'FlatlineCriterion',8, ...        % remove channels flat > 8 s
             'ChannelCriterion',0.7, ...       % min correlation with neighbors
             'Highpass','off', ...
             'BurstCriterion','off', ...
@@ -111,7 +126,7 @@ for sub = 1:n_subj
         remaining_labels = {EEG_tmp.chanlocs.labels};
         before_labels = {before_chanlocs.labels};
         bad_channels = setdiff(before_labels, remaining_labels);
-        fprintf('\nSubject %s: Identified bad channels: %s\n', sub_id, strjoin(bad_channels, ', '));
+        fprintf('\n     Subject %s: Identified bad channels: %s\n', sub_id, strjoin(bad_channels, ', '));
         % Store bad channel information for this subject
         if ~isempty(bad_channels)
             sub_info.bad_channels_interpolated{sub} = strjoin(bad_channels, ', ');

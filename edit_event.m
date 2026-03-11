@@ -1,6 +1,11 @@
 function EEG = edit_event(EEG, event)
 event_list = [EEG.event.type];
 
+if ischar(event_list)
+    EEG.event.type = cellfun(@str2num, EEG.event.type);
+    event_list = [EEG.event.type];
+end
+
 if ~ischar(event) && ~isstring(event)
     error('Input "event" must be a character vector or string.');
 end

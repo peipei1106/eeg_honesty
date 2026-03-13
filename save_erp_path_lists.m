@@ -1,4 +1,4 @@
-function erp_file_paths = save_erp_path_lists(output_path_root, event_types)
+function erp_list_filename = save_erp_path_lists(output_path_root, event_types)
 %SAVE_ERP_PATH_LISTS Scan subject folders for ERP files and save per-event lists.
 %
 %   erp_file_paths = save_erp_path_lists(output_path_root, event_types)

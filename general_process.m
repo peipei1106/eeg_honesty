@@ -3,8 +3,8 @@ clc;
 
 load('eeg_op.mat', 'eeg_op'); % load EEG processing options
 
-output_path_root = './output';
-rawdata_path = './rawdata/';
+output_path_root = '.\output';
+rawdata_path = '.\rawdata\';
 
 cond_names = {'low', 'mid', 'high'};    % three conditions: low, mid, high
 folder_names = {'d', 'z', 'g'};         % corresponding folder names for the three conditions
@@ -175,7 +175,7 @@ for sub = start_sub:end_sub
         % pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
     
         % Record total epochs before artifact rejection
-        total_epochs = EEG.trials;
+        total_epochs = EEG_event.trials;
         EEG_event = artifact_reject(EEG_event);
         EEG_event = pop_summary_AR_eeg_detection(EEG_event, sprintf('%s/%s_as.txt', output_path_sub, event));
 
@@ -215,7 +215,10 @@ for sub = start_sub:end_sub
         pop_saveset(EEG_event, 'filename', setname, 'filepath', output_path_sub);
 
         %% compute ERP and save as .erp file
-        ERP = compute_erp(EEG_event, event);
+        ERP = pop_averager(EEG, 'Criterion', 'good', 'DQ_custom_wins', 0, 'DQ_flag', 1, ...
+    'DQ_preavg_txt', 0, 'ExcludeBoundary', 'on', 'SEM', 'on' );
+
+        ERP.erpname = sprintf('ERP_%s', event);
         erp_filename = [sub_id '_' event '.erp'];
         pop_savemyerp(ERP, 'filename', erp_filename, 'filepath', output_path_sub);
     end
@@ -245,19 +248,20 @@ fprintf('Subject information saved to: %s\n', csv_filename);
 
 %% Save ERP file paths for each event type
 fprintf('\nSaving ERP file paths lists...\n');
-erp_file_paths = save_erp_path_lists(output_path_root, event_types);
+erp_file = save_erp_path_lists(output_path_root, event_types);
  
 %% Compute grand average ERP for each event type
 fprintf('\nComputing grand average ERP for each event type...\n');
 for e = 1:length(event_types)
-    event_type = event_types{e};
-    erp_files = erp_file_paths.(event_type);
-    if ~isempty(erp_files)
-        ERP = pop_grandaverage(erp_files, 'stddev', 'on');
-        grand_erp_filename = fullfile(output_path_root, ['GERP_' event_type '.erp']);
+    event = event_types{e};
+    erp_file_list_name = [output_path_root, filesep, event '_erp_list.txt'];
+    if exist(erp_file_list_name, 'file')
+        ERP = pop_gaverager(erp_file_list_name, 'SEM', 'on', 'Weighted', 'on');
+        ERP.erpname = ['GERP_' event];
+        grand_erp_filename =  [ERP.erpname '.erp'];
         pop_savemyerp(ERP, 'filename', grand_erp_filename, 'filepath', output_path_root);
-        fprintf('Grand average ERP for %s saved to: %s\n', event_type, grand_erp_filename);
+        fprintf('Grand average ERP for %s saved to: %s\n', event, grand_erp_filename);
     else
-        fprintf('No ERP files found for event type: %s\n', event_type);
+        fprintf('No ERP files found for event type: %s\n', event);
     end
 end

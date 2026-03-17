@@ -146,7 +146,7 @@ for sub = start_sub:end_sub
     end
     %% remove artifact components according to ICLable
     % ic_types = {'Brain' 'Muscle' 'Eye' 'Heart' 'Line Noise' 'Channel Noise' 'Other'}
-    threshold = [0 0; 0.9 1; 0.9 1; 0 0; 0 0; 0.9 1; 0 0];
+    threshold = [0 0; 0.9 1; 0.8 1; 0 0; 0 0; 0.9 1; 0 0];
     EEG = iclabel(EEG);
     EEG = pop_icflag(EEG, threshold);
     art = find(EEG.reject.gcompreject)';
@@ -201,8 +201,10 @@ for sub = start_sub:end_sub
 
         %% calculate ERP with baseline correction
         % All event types share the same baseline
-        if e ~= 5
-            fprintf('    Applying baseline correction...\n');
+        fprintf('    Applying baseline correction...\n');
+        if any(ismember(event_types{e}, {'prediction', 'feedback'}))
+            EEG_event = pop_rmbase(EEG_event, baseline_window);
+        else
             EEG_event = erp_baseline_correction(EEG_event, baseline_data);
         end
         %% artifact reject
@@ -215,12 +217,12 @@ for sub = start_sub:end_sub
         pop_saveset(EEG_event, 'filename', setname, 'filepath', output_path_sub);
 
         %% compute ERP and save as .erp file
-        ERP = pop_averager(EEG, 'Criterion', 'good', 'DQ_custom_wins', 0, 'DQ_flag', 1, ...
+        ERP = pop_averager(EEG_event, 'Criterion', 'good', 'DQ_custom_wins', 0, 'DQ_flag', 1, ...
     'DQ_preavg_txt', 0, 'ExcludeBoundary', 'on', 'SEM', 'on' );
 
         ERP.erpname = sprintf('ERP_%s', event);
         erp_filename = [sub_id '_' event '.erp'];
-        pop_savemyerp(ERP, 'filename', erp_filename, 'filepath', output_path_sub);
+        ERP = pop_savemyerp(ERP, 'filename', erp_filename, 'filepath', output_path_sub);
     end
 
     %% Save per-subject information to this subject folder

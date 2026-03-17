@@ -57,7 +57,7 @@ for e = 1:length(event_types)
 end
 
 %% Plot GERP with SEM shading for each event type
-for e = 1%:length(event_types)
+for e = 1:length(event_types)
     event = event_types{e};
     grand_erp_filename = [output_path_root, filesep, 'GERP_' event '.erp'];
     if exist(grand_erp_filename, 'file')

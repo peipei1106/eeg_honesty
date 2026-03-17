@@ -247,23 +247,3 @@ T = struct2table(sub_info);
 csv_filename = fullfile(output_path_root, 'subject_info.csv');
 writetable(T, csv_filename);
 fprintf('Subject information saved to: %s\n', csv_filename);
-
-%% Save ERP file paths for each event type
-fprintf('\nSaving ERP file paths lists...\n');
-erp_file = save_erp_path_lists(output_path_root, event_types);
- 
-%% Compute grand average ERP for each event type
-fprintf('\nComputing grand average ERP for each event type...\n');
-for e = 1:length(event_types)
-    event = event_types{e};
-    erp_file_list_name = [output_path_root, filesep, event '_erp_list.txt'];
-    if exist(erp_file_list_name, 'file')
-        ERP = pop_gaverager(erp_file_list_name, 'SEM', 'on', 'Weighted', 'on');
-        ERP.erpname = ['GERP_' event];
-        grand_erp_filename =  [ERP.erpname '.erp'];
-        pop_savemyerp(ERP, 'filename', grand_erp_filename, 'filepath', output_path_root);
-        fprintf('Grand average ERP for %s saved to: %s\n', event, grand_erp_filename);
-    else
-        fprintf('No ERP files found for event type: %s\n', event);
-    end
-end

@@ -1,9 +1,16 @@
 %% Configuration
+<<<<<<< Updated upstream
 output_path_root = './output/';
 result_path_root = './result/';
 event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback'};
 threshold = 0.5; % threshold for bad trial percentage tolerance
 channels = {'Fz', 'FCz', 'Cz', 'CPz', 'Pz', 'Oz'}; % specify channels of interest, e.g., {'Fz', 'Cz', 'Pz'}
+=======
+event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback'};
+output_path_root = 'I:\output\';
+threshold = 0.5;
+channels = {'Fz', 'Cz', 'Pz','FCz', 'CPz', 'Oz'}; % specify channels of interest, e.g., {'Fz', 'Cz', 'Pz'}
+>>>>>>> Stashed changes
 n_chan = length(channels);
 box_size = [ceil(n_chan/3), 3];
 toi = [-200 800]; % specify time of interest in ms
@@ -44,7 +51,7 @@ end
 fprintf('\nComputing grand average ERP for each event type...\n');
 for e = 1:length(event_types)
     event = event_types{e};
-    erp_file_list_name = [output_path_root, filesep, event '_erp_list.txt'];
+    erp_file_list_name = [output_path_root, event '_erp_list.txt'];
     if exist(erp_file_list_name, 'file')
         GERP = pop_gaverager(erp_file_list_name, 'SEM', 'on', 'Weighted', 'on');
         GERP.erpname = ['GERP_' event];
@@ -59,7 +66,7 @@ end
 %% Plot GERP with SEM shading for each event type
 for e = 1:length(event_types)
     event = event_types{e};
-    grand_erp_filename = [output_path_root, filesep, 'GERP_' event '.erp'];
+    grand_erp_filename = [output_path_root 'GERP_' event '.erp'];
     if exist(grand_erp_filename, 'file')
         GERP = pop_loaderp('filename', grand_erp_filename);
         % Find corresponding channel indices based on ERP.chanlocs
@@ -75,6 +82,7 @@ for e = 1:length(event_types)
         end
         % If want to merge channels...
         % GERP = pop_erpchanoperator(GERP, {'nch1 = (ch19+ch42+ch24)/3 label Avg_FzCzPz'});
+<<<<<<< Updated upstream
         GERP = pop_ploterps(GERP, 1:numel(GERP.bindescr), chan_indices, ...
                 'Axsize', [0.05 0.08], 'BinNum', 'off', ...
                 'Blc', [num2str(min(toi)) ' 0'], 'Box', box_size, ...
@@ -87,6 +95,16 @@ for e = 1:length(event_types)
         title(sprintf('Grand Average ERP for %s', event),"FontSize", 14);
         saveas(gcf, fullfile(result_path_root, sprintf('GERP_%s.png', event)));
         close(gcf);
+=======
+        pop_ploterps(GERP, 1:numel(GERP.bindescr), chan_indices, ...
+                'AutoYlim', 'off', 'Axsize', [0.05 0.08], 'BinNum', 'off', ...
+                'Blc', [num2str(min(toi)) ' 0'], 'Box', box_size, 'ChLabel', 'on', 'SEM', 'on', ...
+                'FontSizeChan',  10, 'FontSizeLeg',  12, 'FontSizeTicks',  10, ...
+                'LegPos', 'bottom', 'LineWidth', 2, 'yscale', -3:1:3, ...
+                'Maximize', 'off', 'Style', 'Classic', ...
+                'Tag', 'ERP_figure', 'Transparency', 0.8, 'xscale', min(toi):100:max(toi));
+        title(sprintf('Grand Average ERP for %s at %s', event, channels{ch}));
+>>>>>>> Stashed changes
     else
         fprintf('Grand average ERP file not found for event type: %s\n', event);
     end

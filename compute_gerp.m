@@ -1,10 +1,11 @@
 %% Configuration
-event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback'};
 output_path_root = './output/';
-threshold = 0.5;
-channels = {}; % specify channels of interest, e.g., {'Fz', 'Cz', 'Pz'}
+result_path_root = './result/';
+event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback'};
+threshold = 0.5; % threshold for bad trial percentage tolerance
+channels = {'Fz', 'FCz', 'Cz', 'CPz', 'Pz', 'Oz'}; % specify channels of interest, e.g., {'Fz', 'Cz', 'Pz'}
 n_chan = length(channels);
-box_size = [ceil(nchan/3), 3];
+box_size = [ceil(n_chan/3), 3];
 toi = [-200 800]; % specify time of interest in ms
 %% Identify bad subjects based on artifact rejection results
 
@@ -60,7 +61,7 @@ for e = 1:length(event_types)
     event = event_types{e};
     grand_erp_filename = [output_path_root, filesep, 'GERP_' event '.erp'];
     if exist(grand_erp_filename, 'file')
-        GERP = pop_loaderp('filename', grand_erp_filename, 'filepath', output_path_root);
+        GERP = pop_loaderp('filename', grand_erp_filename);
         % Find corresponding channel indices based on ERP.chanlocs
         chan_indices = nan(1, numel(channels));
         for ch = 1:numel(channels)
@@ -74,14 +75,18 @@ for e = 1:length(event_types)
         end
         % If want to merge channels...
         % GERP = pop_erpchanoperator(GERP, {'nch1 = (ch19+ch42+ch24)/3 label Avg_FzCzPz'});
-        pop_ploterps(GERP, 1:numel(GERP.bindescr), chan_indices, ...
-                'AutoYlim', 'on', 'Axsize', [0.05 0.08], 'BinNum', 'off', ...
-                'Blc', [min(toi) 0], 'Box', box_size, 'ChLabel', 'on', 'SEM', 'on', ...
+        GERP = pop_ploterps(GERP, 1:numel(GERP.bindescr), chan_indices, ...
+                'Axsize', [0.05 0.08], 'BinNum', 'off', ...
+                'Blc', [num2str(min(toi)) ' 0'], 'Box', box_size, ...
+                'ChLabel', 'on', 'SEM', 'on', ...
                 'FontSizeChan',  10, 'FontSizeLeg',  12, 'FontSizeTicks',  10, ...
-                'LegPos', 'bottom', 'LineWidth', 2, ...
+                'LegPos', 'bottom', 'LineWidth', 2, ... 
                 'Maximize', 'on', 'Style', 'Classic', ...
-                'Tag', 'ERP_figure', 'Transparency', 0, 'xscale', toi);
-        title(sprintf('Grand Average ERP for %s at %s', event, channels{ch}));
+                'Tag', 'ERP_figure', 'Transparency', 0.8, ...
+                'xscale', [toi(1) toi(2) toi(1):100:toi(2)]);
+        title(sprintf('Grand Average ERP for %s', event),"FontSize", 14);
+        saveas(gcf, fullfile(result_path_root, sprintf('GERP_%s.png', event)));
+        close(gcf);
     else
         fprintf('Grand average ERP file not found for event type: %s\n', event);
     end
@@ -93,7 +98,7 @@ polarity = 'positive';
 % This parameter need to be modified according to the actual number of bins of the event type
 bin_indices = 1:numel(GERP.bindescr);
 pop_geterpvalues(erp_file_list_name, latency, bin_indices, chan_indices, ...
-            'Baseline', [min(toi), 0], 'FileFormat', 'erpset', 'Fracreplace', 'NaN', ...
+            'Baseline', [num2str(min(toi)) ' 0'], 'FileFormat', 'erpset', 'Fracreplace', 'NaN', ...
             'Peakpolarity', polarity, 'Measure', 'instabl', 'Warning', 'on', ...
             'Binlabel', 'on', 'SendtoWorkspace', 'on');
 

@@ -10,8 +10,8 @@ cond_names = {'low', 'mid', 'high'};    % three conditions: low, mid, high
 folder_names = {'d', 'z', 'g'};         % corresponding folder names for the three conditions
 % specific point levels for each condition, used for later analysis
 point_levels = {{'0.01', '0.02', '0.03'}, {'0.1', '0.2', '0.3'}, {'1', '2', '3'}};
-% 事件类型：预测正反面、出现结果、进行决策、做出反应、呈现金钱反馈
-event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback'};
+% 事件类型：预测正反面、出现结果、进行决策、做出反应、呈现金钱反馈、随机空白屏
+event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback', 'ending'};
 
 %% Find all complete subjects (with all 3 conditions)
 fprintf('Scanning for complete subjects...\n');
@@ -154,20 +154,17 @@ for sub = start_sub:end_sub
     EEG = eeg_checkset(EEG);
     setname = [sub_id '_ica'];
     EEG.setname = setname;
+    EEG = add_mark(EEG);
     % pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
         
     %% extract ERP epochs without baseline correction
     % extract ERP epochs for each event type, without baseline correction
     latency = [-500, 1000]; % in milliseconds
-    for e = 1:length(event_types)
+    for e = 6:length(event_types)
         event = event_types{e};
 
-        if e >= 3
-            EEG_event = edit_event(EEG, event);
-            EEG_event = extract_erp(EEG_event, sub_id, event, latency);
-        else
-            EEG_event = extract_erp(EEG, sub_id, event, latency);
-        end
+        EEG_event = edit_event(EEG, event);
+        EEG_event = extract_erp(EEG_event, sub_id, event, latency);
 
         % save EEG sets
         setname = [sub_id '_' event '_raw'];
@@ -192,7 +189,7 @@ for sub = start_sub:end_sub
         end
         sub_info.([event '_artifact_trials'])(sub) = artifact_count;
         % Baseline should cover the last 500ms of the fixation period
-        if e == 1
+        if ismember(event, {'prediction', 'feedback'})
             % need a trials x channels matrix for each subject, averaged over time points in baseline window
             baseline_window = [-500, 0]; % in milliseconds
             % baseline fixation
@@ -202,7 +199,7 @@ for sub = start_sub:end_sub
         %% calculate ERP with baseline correction
         % All event types share the same baseline
         fprintf('    Applying baseline correction...\n');
-        if any(ismember(event_types{e}, {'prediction', 'feedback'}))
+        if ismember(event, {'prediction', 'feedback'})
             EEG_event = pop_rmbase(EEG_event, baseline_window);
         else
             EEG_event = erp_baseline_correction(EEG_event, baseline_data);

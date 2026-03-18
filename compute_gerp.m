@@ -1,9 +1,10 @@
+clear; clc; close all;
 %% Configuration
 output_path_root = './output/';
 result_path_root = './result/';
-event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback'};
+event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback', 'ending'};
 threshold = 0.5; % threshold for bad trial percentage tolerance
-channels = {'Fz', 'FCz', 'Cz', 'CPz', 'Pz', 'Oz'}; % specify channels of interest, e.g., {'Fz', 'Cz', 'Pz'}
+channels = {'Fz', 'FCz', 'Cz', 'CPz', 'Pz', 'Oz', 'POz'}; % specify channels of interest, e.g., {'Fz', 'Cz', 'Pz'}
 n_chan = length(channels);
 box_size = [ceil(n_chan/3), 3];
 toi = [-200 800]; % specify time of interest in ms
@@ -25,7 +26,7 @@ good_subject_dirs = arrayfun(@(id) fullfile(output_path_root, id{1}), good_subje
 for e = 1:length(event_types)
     % Filename: {output_path_root}/{sub_id}/{sub_id}_{event}.erp
     event = event_types{e};
-    erp_file_list_name = [output_path_root, filesep, event '_erp_list.txt'];
+    erp_file_list_name = sprintf([output_path_root, '%s_erp_list_%2d.txt'], event, threshold*100);
     fid = fopen(erp_file_list_name, 'w');
     for i = 1:length(good_subject_dirs)
         sub_dir = good_subject_dirs{i};
@@ -44,7 +45,7 @@ end
 fprintf('\nComputing grand average ERP for each event type...\n');
 for e = 1:length(event_types)
     event = event_types{e};
-    erp_file_list_name = [output_path_root, filesep, event '_erp_list.txt'];
+    erp_file_list_name = sprintf([output_path_root, '%s_erp_list_%2d.txt'], event, threshold*100);
     if exist(erp_file_list_name, 'file')
         GERP = pop_gaverager(erp_file_list_name, 'SEM', 'on', 'Weighted', 'on');
         GERP.erpname = ['GERP_' event];
@@ -59,7 +60,7 @@ end
 %% Plot GERP with SEM shading for each event type
 for e = 1:length(event_types)
     event = event_types{e};
-    grand_erp_filename = [output_path_root, filesep, 'GERP_' event '.erp'];
+    grand_erp_filename = sprintf([output_path_root, 'GERP_%s_%d.erp'], event, threshold*100);
     if exist(grand_erp_filename, 'file')
         GERP = pop_loaderp('filename', grand_erp_filename);
         % Find corresponding channel indices based on ERP.chanlocs
@@ -73,6 +74,7 @@ for e = 1:length(event_types)
                 error('Channel %s not found in ERP data.', chan_name);
             end
         end
+
         % If want to merge channels...
         % GERP = pop_erpchanoperator(GERP, {'nch1 = (ch19+ch42+ch24)/3 label Avg_FzCzPz'});
         GERP = pop_ploterps(GERP, 1:numel(GERP.bindescr), chan_indices, ...
@@ -85,7 +87,8 @@ for e = 1:length(event_types)
                 'Tag', 'ERP_figure', 'Transparency', 0.8, ...
                 'xscale', [toi(1) toi(2) toi(1):100:toi(2)]);
         title(sprintf('Grand Average ERP for %s', event),"FontSize", 14);
-        saveas(gcf, fullfile(result_path_root, sprintf('GERP_%s.png', event)));
+        fprintf('GERP saved to: %s\n', fullfile(result_path_root, sprintf('GERP_%s_%d.png', event, threshold*100)));
+        saveas(gcf, fullfile(result_path_root, sprintf('GERP_%s_%d.png', event, threshold*100)));
         close(gcf);
     else
         fprintf('Grand average ERP file not found for event type: %s\n', event);
@@ -99,7 +102,7 @@ polarity = 'positive';
 bin_indices = 1:numel(GERP.bindescr);
 pop_geterpvalues(erp_file_list_name, latency, bin_indices, chan_indices, ...
             'Baseline', [num2str(min(toi)) ' 0'], 'FileFormat', 'erpset', 'Fracreplace', 'NaN', ...
-            'Peakpolarity', polarity, 'Measure', 'instabl', 'Warning', 'on', ...
+            'Peakpolarity', polarity, 'Measure', 'peakampbl', 'Warning', 'on', ...
             'Binlabel', 'on', 'SendtoWorkspace', 'on');
 
 % TO-DO

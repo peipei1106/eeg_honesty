@@ -3,7 +3,7 @@ clc;
 
 load('eeg_op.mat', 'eeg_op'); % load EEG processing options
 
-output_path_root = '.\output';
+output_path_root = '.\output\';
 rawdata_path = '.\rawdata\';
 
 cond_names = {'low', 'mid', 'high'};    % three conditions: low, mid, high
@@ -160,7 +160,8 @@ for sub = start_sub:end_sub
     %% extract ERP epochs without baseline correction
     % extract ERP epochs for each event type, without baseline correction
     latency = [-500, 1000]; % in milliseconds
-    for e = 6:length(event_types)
+    baseline_window = [-500, 0]; % in milliseconds
+    for e = 1:length(event_types)
         event = event_types{e};
 
         EEG_event = edit_event(EEG, event);
@@ -170,11 +171,31 @@ for sub = start_sub:end_sub
         setname = [sub_id '_' event '_raw'];
         EEG_event.setname = setname;
         % pop_saveset(EEG, 'filename', setname, 'filepath', output_path_sub);
-    
+
+        %% calculate ERP with baseline correction
+        % Baseline should cover the last 500ms of the fixation period
+        if ismember(event, {'prediction', 'feedback'})
+            % need a trials x channels matrix for each subject, averaged over time points in baseline window
+            % baseline fixation
+            baseline_data = extract_baseline(EEG_event, baseline_window);
+        end
+
+        % All event types share the same baseline
+        fprintf('    Applying baseline correction...\n');
+        if ismember(event, {'prediction', 'feedback'})
+            EEG_event = pop_rmbase(EEG_event, baseline_window);
+        else
+            EEG_event = erp_baseline_correction(EEG_event, baseline_data);
+        end
+        
+        %% artifact rejection
         % Record total epochs before artifact rejection
         total_epochs = EEG_event.trials;
         EEG_event = artifact_reject(EEG_event);
         EEG_event = pop_summary_AR_eeg_detection(EEG_event, sprintf('%s/%s_as.txt', output_path_sub, event));
+        setname = [sub_id '_' event '_clean'];
+        EEG_event.setname = setname;
+        pop_saveset(EEG_event, 'filename', setname, 'filepath', output_path_sub);
 
         %% Record epoch and artifact information
         sub_info.([event '_total_epochs'])(sub) = total_epochs;
@@ -188,30 +209,6 @@ for sub = start_sub:end_sub
             artifact_count = 0;
         end
         sub_info.([event '_artifact_trials'])(sub) = artifact_count;
-        % Baseline should cover the last 500ms of the fixation period
-        if ismember(event, {'prediction', 'feedback'})
-            % need a trials x channels matrix for each subject, averaged over time points in baseline window
-            baseline_window = [-500, 0]; % in milliseconds
-            % baseline fixation
-            baseline_data = extract_baseline(EEG_event, baseline_window);
-        end
-
-        %% calculate ERP with baseline correction
-        % All event types share the same baseline
-        fprintf('    Applying baseline correction...\n');
-        if ismember(event, {'prediction', 'feedback'})
-            EEG_event = pop_rmbase(EEG_event, baseline_window);
-        else
-            EEG_event = erp_baseline_correction(EEG_event, baseline_data);
-        end
-        %% artifact reject
-        EEG_event = artifact_reject(EEG_event);
-        EEG_event = pop_summary_AR_eeg_detection(EEG_event, sprintf('%s/%s_as.txt', output_path_sub, event));
-
-        %% save final preprocessed data
-        setname = [sub_id '_' event '_clean'];
-        EEG_event.setname = setname;
-        pop_saveset(EEG_event, 'filename', setname, 'filepath', output_path_sub);
 
         %% compute ERP and save as .erp file
         ERP = pop_averager(EEG_event, 'Criterion', 'good', 'DQ_custom_wins', 0, 'DQ_flag', 1, ...
@@ -244,3 +241,7 @@ T = struct2table(sub_info);
 csv_filename = fullfile(output_path_root, 'subject_info.csv');
 writetable(T, csv_filename);
 fprintf('Subject information saved to: %s\n', csv_filename);
+
+%% Next
+
+compute_gerp;

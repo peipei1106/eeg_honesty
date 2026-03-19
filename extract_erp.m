@@ -12,10 +12,7 @@ function EEG = extract_erp(EEG, sub_id, event, latency)
     EEG = pop_binlister(EEG, 'BDF', bin_filename, 'IndexEL',  ...
         1, 'Voutput', 'EEG');
 
-    if any(ismember(event, {'prediction', 'feedback'}))
-        % EEG = pop_epochbin(EEG, latency, [-500, 0]);
-    else
-        EEG = pop_epochbin(EEG, latency, 'none');
-    end
+    EEG = pop_epochbin(EEG, latency, 'none');
+
     EEG = eeg_checkset(EEG);
     EEG = pop_exporteegeventlist(EEG , 'Filename',  [output_path  event '_eventlist.txt']);

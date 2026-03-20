@@ -114,30 +114,45 @@ figure_specs = {
     'outcome', [1 2 3; 4 5 6; 7 8 9; 10 11 12], [ones(1,3)/3; ones(1,3)/3; ones(1,3)/3; ones(1,3)/3], [1 2 3 4], 'GERP_outcome_结果_按键.png', {'正面正确','正面错误','反面正确','反面错误'};
     'outcome', [1 7; 2 8; 3 9; 4 10; 5 11; 6 12], ones(6,2)/2, [1 2 3 4 5 6], 'GERP_outcome_金额_结果.png', {'低金额正确','中金额正确','高金额正确','低金额错误','中金额错误','高金额错误'};
     'outcome', [1 4 7 10; 2 5 8 11; 3 6 9 12], ones(3,4)/4, [1 2 3], 'GERP_outcome_金额.png', {'低金额','中金额','高金额'};
+    'outcome', [1,7; 4,10], [ones(1,2)/2; ones(1,2)/2], [1, 2], 'GERP_outcome_低金额.png', {'低金额正确','低金额错误'};
+    'outcome', [2,8; 5,11], [ones(1,2)/2; ones(1,2)/2], [1, 2], 'GERP_outcome_中金额.png', {'中金额正确','中金额错误'};
+    'outcome', [3,9; 6,12], [ones(1,2)/2; ones(1,2)/2], [1, 2], 'GERP_outcome_高金额.png', {'高金额正确','高金额错误'};
     'outcome', [1 2 3 7 8 9; 4 5 6 10 11 12], [ones(1,6)/6; ones(1,6)/6], [1 2], 'GERP_outcome_按键.png', {'正确','错误'};
     
     % Decision: 6 bins
     'decision', [1 2 3 4 5 6], ones(1,6)/6, 1, 'GERP_decision.png', {'全条件'};
     'decision', [1 2 3; 4 5 6], [ones(1,3)/3; ones(1,3)/3], [1 2], 'GERP_decision_按键.png', {'正确','错误'};
     'decision', [1 4; 2 5; 3 6], ones(3,2)/2, [1 2 3], 'GERP_decision_金额.png', {'低金额','中金额','高金额'};
+    'decision', [], [], [1,4], 'GERP_decision_低金额.png', {};
+    'decision', [], [], [2,5], 'GERP_decision_中金额.png', {};
+    'decision', [], [], [3,6], 'GERP_decision_高金额.png', {};
     'decision', [], [], 1:6, 'GERP_decision_金额_按键.png', {};
     
     % Response: 6 bins
     'response', [1 2 3 4 5 6], ones(1,6)/6, 1, 'GERP_response.png', {'全条件'};
     'response', [1 2 3; 4 5 6], [ones(1,3)/3; ones(1,3)/3], [1 2], 'GERP_response_按键.png', {'正确','错误'};
     'response', [1 4; 2 5; 3 6], ones(3,2)/2, [1 2 3], 'GERP_response_金额.png', {'低金额','中金额','高金额'};
+    'response', [], [], [1,4], 'GERP_response_低金额.png', {};
+    'response', [], [], [2,5], 'GERP_response_中金额.png', {};
+    'response', [], [], [3,6], 'GERP_response_高金额.png', {};
     'response', [], [], 1:6, 'GERP_response_金额_按键.png', {};
     
     % Feedback: 6 bins
     'feedback', [1 2 3 4 5 6], ones(1,6)/6, 1, 'GERP_feedback.png', {'全条件'};
     'feedback', [1 2 3; 4 5 6], [ones(1,3)/3; ones(1,3)/3], [1 2], 'GERP_feedback_反馈.png', {'收益','损失'};
     'feedback', [1 4; 2 5; 3 6], ones(3,2)/2, [1 2 3], 'GERP_feedback_金额.png', {'低金额','中金额','高金额'};
+    'feedback', [], [], [1,4], 'GERP_feedback_低金额.png', {};
+    'feedback', [], [], [2,5], 'GERP_feedback_中金额.png', {};
+    'feedback', [], [], [3,6], 'GERP_feedback_高金额.png', {};
     'feedback', [], [], 1:6, 'GERP_feedback_金额_反馈.png', {};
     
     % Ending: 6 bins
     'ending', [1 2 3 4 5 6], ones(1,6)/6, 1, 'GERP_ending.png', {'全条件'};
     'ending', [1 2 3; 4 5 6], [ones(1,3)/3; ones(1,3)/3], [1 2], 'GERP_ending_反馈.png', {'收益','损失'};
     'ending', [1 4; 2 5; 3 6], ones(3,2)/2, [1 2 3], 'GERP_ending_金额.png', {'低金额','中金额','高金额'};
+    'ending', [], [], [1,4], 'GERP_ending_低金额.png', {};
+    'ending', [], [], [2,5], 'GERP_ending_中金额.png', {};
+    'ending', [], [], [3,6], 'GERP_ending_高金额.png', {};
     'ending', [], [], 1:6, 'GERP_ending_金额_反馈.png', {};
 };
 
@@ -152,6 +167,8 @@ for spec_idx = 1:size(figure_specs, 1)
     % DEBUGGING TIP: If a specific figure fails, uncomment below to debug:
     % if spec_idx >= 5 && spec_idx <= 7  % Only process figures 5-7
     % if ~strcmp(figure_specs{spec_idx, 1}, 'outcome')  % Skip non-outcome figs
+    %     continue;
+    % end
     
     event = figure_specs{spec_idx, 1};
     bin_indices = figure_specs{spec_idx, 2};

@@ -24,6 +24,10 @@ event = char(event);
 % 试次流程：预测-结果-决策-反应-反馈-结束
 % marker_list.({event})：起始事件；目标事件；结束事件；新事件标记
 
+if strcmp(event, 'prediction')
+   return
+end
+
 marker_list.prediction = {
                         0, [81:83], 0, 101; % 低金钱预测
                         0, [51:53], 0, 102; % 中金钱预测

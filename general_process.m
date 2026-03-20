@@ -161,7 +161,7 @@ for sub = start_sub:end_sub
     % extract ERP epochs for each event type, without baseline correction
     latency = [-500, 1000]; % in milliseconds
     baseline_window = [-500, 0]; % in milliseconds
-    for e = 1:length(event_types)
+    for e = 1%:length(event_types)
         event = event_types{e};
 
         EEG_event = edit_event(EEG, event);
@@ -220,27 +220,28 @@ for sub = start_sub:end_sub
     end
 
     %% Save per-subject information to this subject folder
-    sub_info_sub = struct();
-    sub_info_sub.subject_id = sub_info.subject_id(sub);
-    sub_info_sub.bad_channels_interpolated = sub_info.bad_channels_interpolated(sub);
-    for e = 1:length(event_types)
-        event = event_types{e};
-        sub_info_sub.([event '_total_epochs']) = sub_info.([event '_total_epochs'])(sub);
-        sub_info_sub.([event '_artifact_trials']) = sub_info.([event '_artifact_trials'])(sub);
-    end
-    T_sub = struct2table(sub_info_sub);
-    sub_csv_filename = fullfile(output_path_sub, 'subject_info.csv');
-    writetable(T_sub, sub_csv_filename);
+    
+    % sub_info_sub = struct();
+    % sub_info_sub.subject_id = sub_info.subject_id(sub);
+    % sub_info_sub.bad_channels_interpolated = sub_info.bad_channels_interpolated(sub);
+    % for e = 1:length(event_types)
+    %     event = event_types{e};
+    %     sub_info_sub.([event '_total_epochs']) = sub_info.([event '_total_epochs'])(sub);
+    %     sub_info_sub.([event '_artifact_trials']) = sub_info.([event '_artifact_trials'])(sub);
+    % end
+    % T_sub = struct2table(sub_info_sub);
+    % sub_csv_filename = fullfile(output_path_sub, 'subject_info.csv');
+    % writetable(T_sub, sub_csv_filename);
 end
 
 %% Save subject information to CSV
-fprintf('\nSaving subject information to CSV...\n');
-% Convert structure to table for easier CSV export
-T = struct2table(sub_info);
-% Save to CSV file
-csv_filename = fullfile(output_path_root, 'subject_info.csv');
-writetable(T, csv_filename);
-fprintf('Subject information saved to: %s\n', csv_filename);
+% fprintf('\nSaving subject information to CSV...\n');
+% % Convert structure to table for easier CSV export
+% T = struct2table(sub_info);
+% % Save to CSV file
+% csv_filename = fullfile(output_path_root, 'subject_info.csv');
+% writetable(T, csv_filename);
+% fprintf('Subject information saved to: %s\n', csv_filename);
 
 %% Next
 

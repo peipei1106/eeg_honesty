@@ -1,109 +1,71 @@
 %% Preprocess GERP data: extract subject-level bindata and cache as .mat files
-% This script reads all subjects' ERP data once and stores them as .mat matrices
-% Format: data(N, B, T, C) where N=subjects, B=bins, T=timepoints, C=channels
-% Subsequent plot_gerp.m will compute SEM from these cached matrices offline
+% 功能：提取所有被试的ERP数据并缓存为.mat文件，供plot_gerp快速调用
+% 适配新金额分类：低=0.01/0.1/1元 | 中=0.02/0.2/2元 | 高=0.03/0.3/3元
 
 clear; clc; close all;
 
-%% Configuration
-% PREREQUISITES:
-%   1. Run compute_gerp.m first (generates ./output/GERP_*.erp and *_erp_list files)
-%   2. Ensure ./output/ directory exists with subject subdirectories
-%
-% WHY THIS SCRIPT IS NEEDED:
-%   - compose_gerp_from_data() in plot_gerp.m needs subject-level raw bindata
-%   - Reading 156 subjects × 6 events = 936 ERP file loads is SLOW
-%   - Solution: Extract all bindata ONCE and cache as .mat matrices
-%   - Result: Any bin composition can be computed in <100ms offline
-%
-% OUTPUT STRUCTURE: data(N, B, T, C) for each event
-%   N = 156 subjects (filtered by threshold)
-%   B = orignal bins: 9(prediction) | 6 | 12 depending on event
-%   T = 1501 time samples (from -200 to +1200 ms, 1 kHz sampling)
-%   C = 65 channels (or fewer after interpolation)
-%
-% FILES CREATED:
-%   ./output/prediction_data.mat  (~1.5 GB, 156×9×1501×65)
-%   ./output/outcome_data.mat     (~2 GB,   156×12×1501×65)
-%   ./output/decision_data.mat    (~1 GB,   156×6×1501×65)
-%   ./output/response_data.mat    (~1 GB,   156×6×1501×65)
-%   ./output/feedback_data.mat    (~1 GB,   156×6×1501×65)
-%   ./output/ending_data.mat      (~1 GB,   156×6×1501×65)
-%   TOTAL: ~6-7 GB
-%
-% RUNTIME: ~5-10 minutes (limited by disk I/O speed)
-%
-% NEXT STEP: Run plot_gerp.m to generate all figures in ~20 seconds
-
-output_path_root = './output/';
-threshold = 0.5;
+%% 配置参数
+output_path_root = './output/';  % ERP数据输出根目录
+threshold = 0.5;                % 被试筛选阈值
 event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback', 'ending'};
 
-% Expected number of bins for each event (适配edit_event新分类：按尾号分组，数量不变)
+% 各事件预期的bin数量（新分类仅改合并逻辑，数量不变）
 expected_bins = struct(...
-    'prediction', 9, ...   % 新分类：低=1/4/7、中=2/5/8、高=3/6/9（0.01/0.1/1 | 0.02/0.2/2 | 0.03/0.3/3）
-    'outcome', 12, ...     % 新分类：低=1/4/7/10、中=2/5/8/11、高=3/6/9/12
-    'decision', 6, ...     % 新分类：低=1/4、中=2/5、高=3/6
-    'response', 6, ...     % 新分类：低=1/4、中=2/5、高=3/6
-    'feedback', 6, ...     % 新分类：低=1/4、中=2/5、高=3/6
-    'ending', 6);          % 新分类：低=1/4、中=2/5、高=3/6
+    'prediction', 9, ...   % 低=1/4/7、中=2/5/8、高=3/6/9
+    'outcome', 12, ...     % 低=1/4/7/10、中=2/5/8/11、高=3/6/9/12
+    'decision', 6, ...     % 低=1/4、中=2/5、高=3/6
+    'response', 6, ...     % 低=1/4、中=2/5、高=3/6
+    'feedback', 6, ...     % 低=1/4、中=2/5、高=3/6
+    'ending', 6);          % 低=1/4、中=2/5、高=3/6
 
-fprintf('Preprocessing ERP data for all event types...\n');
-fprintf('This will extract subject-level bindata and cache as .mat files.\n');
+% 打印提示
+fprintf('开始预处理ERP数据（适配新金额分类）...\n');
 fprintf('新分类规则：低=0.01/0.1/1元 | 中=0.02/0.2/2元 | 高=0.03/0.3/3元\n\n');
 
-%% Process each event type
-% LOOP: For each event type, extract all subjects' bindata and save to .mat
-% Progress tracking enabled: prints every 20 subjects and final count
-
+%% 遍历所有事件类型，提取并缓存数据
+loaded_event = '';
 for e = 1:length(event_types)
     event = event_types{e};
-    
-    % Read subject ERP file list
-    erp_file_list_name = sprintf([output_path_root, '%s_erp_list_%2d.txt'], event, threshold*100);
-    if ~exist(erp_file_list_name, 'file')
-        warning('ERP list file not found for event %s. Skipping...', event);
+    fprintf('[%d/%d] 处理事件：%s\n', e, length(event_types), event);
+
+    % 读取被试ERP文件列表
+    erp_list_file = sprintf('%s%s_erp_list_%2d.txt', output_path_root, event, threshold*100);
+    if ~exist(erp_list_file, 'file')
+        warning('ERP列表文件不存在：%s，跳过该事件', erp_list_file);
         continue;
     end
-    
-    subject_erp_paths = readlines(erp_file_list_name);
+    subject_erp_paths = readlines(erp_list_file);
     subject_erp_paths = subject_erp_paths(subject_erp_paths ~= "");
-    N = numel(subject_erp_paths);
-    
-    fprintf('\n[%d/%d] Processing event: %s (%d subjects)', e, length(event_types), event, N);
-    fprintf(' → caching bindata(N×B×T×C)...');
-    
-    % Load first subject to get dimensions
+    N = length(subject_erp_paths);  % 被试数量
+    fprintf('  找到 %d 个有效被试\n', N);
+
+    % 加载第一个被试的ERP数据，获取维度信息
     ERP_first = pop_loaderp('filename', char(subject_erp_paths(1)));
-    [C, T, B] = size(ERP_first.bindata);
-    
-    % Verify expected bin count (适配新分类后的bin数量)
+    [C, T, B] = size(ERP_first.bindata);  % 通道数×时间点×bin数
     if B ~= expected_bins.(event)
-        warning('Event %s: 新分类后预期%d个bins，实际找到%d个。请检查edit_event.m的分组是否正确...', ...
-            event, expected_bins.(event), B);
+        warning('事件%s：预期%d个bin，实际%d个，请检查edit_event_new.m', event, expected_bins.(event), B);
     end
-    
-    % Preallocate data matrix: N x B x T x C
+
+    % 预分配数据矩阵：被试数×bin数×时间点×通道数
     data = nan(N, B, T, C);
-    
-    % Extract bindata from all subjects
+
+    % 提取所有被试的bindata
     for i = 1:N
         ERP = pop_loaderp('filename', char(subject_erp_paths(i)));
-        % ERP.bindata is C x T x B, rearrange to 1 x B x T x C before assignment
-        data(i, :, :, :) = permute(ERP.bindata, [3, 2, 1]);
+        data(i, :, :, :) = permute(ERP.bindata, [3, 2, 1]);  % 维度重排：C×T×B → B×T×C
         
+        % 打印进度
         if mod(i, 20) == 0 || i == N
-            fprintf('  Loaded %d/%d subjects\n', i, N);
+            fprintf('  已加载 %d/%d 被试\n', i, N);
         end
     end
-    
-    % Save as .mat file
-    mat_filename = sprintf('%s%s_data.mat', output_path_root, event);
-    save(mat_filename, 'data', '-v7.3');
-    fprintf('Saved cached data to: %s (size: %.1f MB)\n\n', mat_filename, ...
-        whos('-file', mat_filename, 'data').bytes / 1e6);
-    
-    clear data ERP ERP_first;
+
+    % 保存缓存文件
+    mat_file = sprintf('%s%s_data.mat', output_path_root, event);
+    save(mat_file, 'data', '-v7.3');
+    fprintf('  缓存文件已保存：%s（大小：%.1f MB）\n\n', mat_file, whos('-file', mat_file, 'data').bytes/1e6);
+
+    clear ERP ERP_first data;
 end
 
-fprintf('\nPreprocessing complete. 已适配新金额分类（低=0.01/0.1/1 | 中=0.02/0.2/2 | 高=0.03/0.3/3），可运行plot_gerp.m\n');
+fprintf('预处理完成！请运行 plot_gerp_new.m 生成ERP图\n');

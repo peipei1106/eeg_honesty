@@ -53,7 +53,3 @@ for e = 1:length(event_types)
         fprintf('No ERP files found for event type: %s\n', event);
     end
 end
-
-
-
-plot_gerp;

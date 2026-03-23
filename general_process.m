@@ -242,7 +242,3 @@ end
 % csv_filename = fullfile(output_path_root, 'subject_info.csv');
 % writetable(T, csv_filename);
 % fprintf('Subject information saved to: %s\n', csv_filename);
-
-%% Next
-
-compute_gerp;

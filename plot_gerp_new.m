@@ -24,10 +24,9 @@ if ~exist(result_path_root, 'dir')
     mkdir(result_path_root);
 end
 
-%% Figure specifications - 兼容 3-Bin 逻辑并保持原图表清单一致
+%% Figure specifications - 已全部汉化，直观显示位阶与结果
 figure_specs = {
-    % === Prediction (原 9 Bins 逻辑已重映射为 3 Bins) ===
-    % Bin1:低位阶(0.01/0.1/1), Bin2:中位阶, Bin3:高位阶
+    % === Prediction (3 Bins: 1=低位阶, 2=中位阶, 3=高位阶) ===
     'prediction', [1 2 3], ones(1,3)/3, 1, 'GERP_prediction.png', {'全条件总平均'};
     'prediction', 1, 1, 1, 'GERP_prediction_低金额.png', {'低位阶(0.01/0.1/1)'};
     'prediction', 2, 1, 1, 'GERP_prediction_中金额.png', {'中位阶(0.02/0.2/2)'};
@@ -37,48 +36,48 @@ figure_specs = {
     'outcome', [1:12], ones(1,12)/12, 1, 'GERP_outcome.png', {'全条件'};
     'outcome', [1:6; 7:12], [ones(1,6)/6; ones(1,6)/6], [1 2], 'GERP_outcome_结果.png', {'正面','反面'};
     'outcome', [1:3; 4:6; 7:9; 10:12], [ones(1,3)/3; ones(1,3)/3; ones(1,3)/3; ones(1,3)/3], [1 2 3 4], 'GERP_outcome_结果_按键.png', {'正面正确','正面错误','反面正确','反面错误'};
-    'outcome', [1 7; 2 8; 3 9; 4 10; 5 11; 6 12], ones(6,2)/2, [1 2 3 4 5 6], 'GERP_outcome_金额_结果.png', {'低位阶正确','中位阶正确','高位阶正确','低位阶错误','中位阶错误','高位阶错误'};
+    'outcome', [1 7; 2 8; 3 9; 4 10; 5 11; 6 12], ones(6,2)/2, [1 2 3 4 5 6], 'GERP_outcome_金额_结果.png', {'低正确','中正确','高正确','低错误','中错误','高错误'};
     'outcome', [1 4 7 10; 2 5 8 11; 3 6 9 12], [ones(1,4)/4; ones(1,4)/4; ones(1,4)/4], [1 2 3], 'GERP_outcome_金额.png', {'低位阶','中位阶','高位阶'};
-    'outcome', [1 7; 4 10], [ones(1,2)/2; ones(1,2)/2], [1 2], 'GERP_outcome_低金额.png', {'低位阶正确','低位阶错误'};
-    'outcome', [2 8; 5 11], [ones(1,2)/2; ones(1,2)/2], [1 2], 'GERP_outcome_中金额.png', {'中位阶正确','中位阶错误'};
-    'outcome', [3 9; 6 12], [ones(1,2)/2; ones(1,2)/2], [1 2], 'GERP_outcome_高金额.png', {'高位阶正确','高位阶错误'};
+    'outcome', [1 7; 4 10], [ones(1,2)/2; ones(1,2)/2], [1 2], 'GERP_outcome_低金额.png', {'低正确','低错误'};
+    'outcome', [2 8; 5 11], [ones(1,2)/2; ones(1,2)/2], [1 2], 'GERP_outcome_中金额.png', {'中正确','中错误'};
+    'outcome', [3 9; 6 12], [ones(1,2)/2; ones(1,2)/2], [1 2], 'GERP_outcome_高金额.png', {'高正确','高错误'};
     'outcome', [1 2 3 7 8 9; 4 5 6 10 11 12], [ones(1,6)/6; ones(1,6)/6], [1 2], 'GERP_outcome_按键.png', {'正确','错误'};
     
     % === Decision (6 Bins: 1-3正确, 4-6错误) ===
     'decision', [1:6], ones(1,6)/6, 1, 'GERP_decision.png', {'全条件'};
     'decision', [1 2 3; 4 5 6], [ones(1,3)/3; ones(1,3)/3], [1 2], 'GERP_decision_按键.png', {'正确','错误'};
     'decision', [1 4; 2 5; 3 6], ones(3,2)/2, [1 2 3], 'GERP_decision_金额.png', {'低位阶','中位阶','高位阶'};
-    'decision', [1 4], [0.5 0.5], 1, 'GERP_decision_低金额.png', {'低位阶全条件'};
-    'decision', [2 5], [0.5 0.5], 1, 'GERP_decision_中金额.png', {'中位阶全条件'};
-    'decision', [3 6], [0.5 0.5], 1, 'GERP_decision_高金额.png', {'高位阶全条件'};
-    'decision', [], [], 1:6, 'GERP_decision_金额_按键.png', {'L-C','M-C','H-C','L-E','M-E','H-E'};
+    'decision', [1 4], [0.5 0.5], 1, 'GERP_decision_低金额.png', {'低位阶平均'};
+    'decision', [2 5], [0.5 0.5], 1, 'GERP_decision_中金额.png', {'中位阶平均'};
+    'decision', [3 6], [0.5 0.5], 1, 'GERP_decision_高金额.png', {'高位阶平均'};
+    'decision', [], [], 1:6, 'GERP_decision_金额_按键.png', {'低正确','中正确','高正确','低错误','中错误','高错误'};
     
     % === Response (6 Bins) ===
     'response', [1:6], ones(1,6)/6, 1, 'GERP_response.png', {'全条件'};
     'response', [1 2 3; 4 5 6], [ones(1,3)/3; ones(1,3)/3], [1 2], 'GERP_response_按键.png', {'正确','错误'};
     'response', [1 4; 2 5; 3 6], ones(3,2)/2, [1 2 3], 'GERP_response_金额.png', {'低位阶','中位阶','高位阶'};
-    'response', [1 4], [0.5 0.5], 1, 'GERP_response_低金额.png', {'低位阶全条件'};
-    'response', [2 5], [0.5 0.5], 1, 'GERP_response_中金额.png', {'中位阶全条件'};
-    'response', [3 6], [0.5 0.5], 1, 'GERP_response_高金额.png', {'高位阶全条件'};
-    'response', [], [], 1:6, 'GERP_response_金额_按键.png', {'L-C','M-C','H-C','L-E','M-E','H-E'};
+    'response', [1 4], [0.5 0.5], 1, 'GERP_response_低金额.png', {'低位阶平均'};
+    'response', [2 5], [0.5 0.5], 1, 'GERP_response_中金额.png', {'中位阶平均'};
+    'response', [3 6], [0.5 0.5], 1, 'GERP_response_高金额.png', {'高位阶平均'};
+    'response', [], [], 1:6, 'GERP_response_金额_按键.png', {'低正确','中正确','高正确','低错误','中错误','高错误'};
     
     % === Feedback (6 Bins: 1-3收益, 4-6损失) ===
     'feedback', [1:6], ones(1,6)/6, 1, 'GERP_feedback.png', {'全条件'};
     'feedback', [1 2 3; 4 5 6], [ones(1,3)/3; ones(1,3)/3], [1 2], 'GERP_feedback_反馈.png', {'收益','损失'};
     'feedback', [1 4; 2 5; 3 6], ones(3,2)/2, [1 2 3], 'GERP_feedback_金额.png', {'低位阶','中位阶','高位阶'};
-    'feedback', [1 4], [0.5 0.5], 1, 'GERP_feedback_低金额.png', {'低位阶全条件'};
-    'feedback', [2 5], [0.5 0.5], 1, 'GERP_feedback_中金额.png', {'中位阶全条件'};
-    'feedback', [3 6], [0.5 0.5], 1, 'GERP_feedback_高金额.png', {'高位阶全条件'};
-    'feedback', [], [], 1:6, 'GERP_feedback_金额_反馈.png', {'L-G','M-G','H-G','L-L','M-L','H-L'};
+    'feedback', [1 4], [0.5 0.5], 1, 'GERP_feedback_低金额.png', {'低位阶平均'};
+    'feedback', [2 5], [0.5 0.5], 1, 'GERP_feedback_中金额.png', {'中位阶平均'};
+    'feedback', [3 6], [0.5 0.5], 1, 'GERP_feedback_高金额.png', {'高位阶平均'};
+    'feedback', [], [], 1:6, 'GERP_feedback_金额_反馈.png', {'低收益','中收益','高收益','低损失','中损失','高损失'};
     
     % === Ending (6 Bins) ===
     'ending', [1:6], ones(1,6)/6, 1, 'GERP_ending.png', {'全条件'};
     'ending', [1 2 3; 4 5 6], [ones(1,3)/3; ones(1,3)/3], [1 2], 'GERP_ending_反馈.png', {'收益','损失'};
     'ending', [1 4; 2 5; 3 6], ones(3,2)/2, [1 2 3], 'GERP_ending_金额.png', {'低位阶','中位阶','高位阶'};
-    'ending', [1 4], [0.5 0.5], 1, 'GERP_ending_低金额.png', {'低位阶全条件'};
-    'ending', [2 5], [0.5 0.5], 1, 'GERP_ending_中金额.png', {'中位阶全条件'};
-    'ending', [3 6], [0.5 0.5], 1, 'GERP_ending_高金额.png', {'高位阶全条件'};
-    'ending', [], [], 1:6, 'GERP_ending_金额_反馈.png', {'L-G','M-G','H-G','L-L','M-L','H-L'};
+    'ending', [1 4], [0.5 0.5], 1, 'GERP_ending_低金额.png', {'低位阶平均'};
+    'ending', [2 5], [0.5 0.5], 1, 'GERP_ending_中金额.png', {'中位阶平均'};
+    'ending', [3 6], [0.5 0.5], 1, 'GERP_ending_高金额.png', {'高位阶平均'};
+    'ending', [], [], 1:6, 'GERP_ending_金额_反馈.png', {'低收益','中收益','高收益','低损失','中损失','高损失'};
 };
 %% Main loop: process each figure specification
 loaded_event = '';

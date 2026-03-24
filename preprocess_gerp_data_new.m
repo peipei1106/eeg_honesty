@@ -1,71 +1,112 @@
 %% Preprocess GERP data: extract subject-level bindata and cache as .mat files
-% 功能：提取所有被试的ERP数据并缓存为.mat文件，供plot_gerp快速调用
-% 适配新金额分类：低=0.01/0.1/1元 | 中=0.02/0.2/2元 | 高=0.03/0.3/3元
+% This script reads all subjects' ERP data once and stores them as .mat matrices
+% Format: data(N, B, T, C) where N=subjects, B=bins, T=timepoints, C=channels
+% Subsequent plot_gerp.m will compute SEM from these cached matrices offline
 
 clear; clc; close all;
 
-%% 配置参数
-output_path_root = './output/';  % ERP数据输出根目录
-threshold = 0.5;                % 被试筛选阈值
+%% Configuration
+% PREREQUISITES:
+%   1. Run compute_gerp.m first (generates ./output/GERP_*.erp and *_erp_list files)
+%   2. Ensure ./output/ directory exists with subject subdirectories
+
+output_path_root = './output/';
+result_path_root = './result/'; % 确保结果保存路径存在
+if ~exist(result_path_root, 'dir'), mkdir(result_path_root); end
+
+threshold = 0.5;
 event_types = {'prediction', 'outcome', 'decision', 'response', 'feedback', 'ending'};
 
-% 各事件预期的bin数量（新分类仅改合并逻辑，数量不变）
+% 预期 Bin 数量 (对应新分类逻辑)
+% prediction: 9 (0.01, 0.02, 0.03, 0.1, 0.2, 0.3, 1, 2, 3)
+% outcome: 12 (正面/反面 x 正确/错误 x 低/中/高位阶)
+% 其他: 6 (正确/错误 或 收益/损失 x 低/中/高位阶)
 expected_bins = struct(...
-    'prediction', 9, ...   % 低=1/4/7、中=2/5/8、高=3/6/9
-    'outcome', 12, ...     % 低=1/4/7/10、中=2/5/8/11、高=3/6/9/12
-    'decision', 6, ...     % 低=1/4、中=2/5、高=3/6
-    'response', 6, ...     % 低=1/4、中=2/5、高=3/6
-    'feedback', 6, ...     % 低=1/4、中=2/5、高=3/6
-    'ending', 6);          % 低=1/4、中=2/5、高=3/6
+    'prediction', 3, ...
+    'outcome', 12, ...
+    'decision', 6, ...
+    'response', 6, ...
+    'feedback', 6, ...
+    'ending', 6);
 
-% 打印提示
-fprintf('开始预处理ERP数据（适配新金额分类）...\n');
-fprintf('新分类规则：低=0.01/0.1/1元 | 中=0.02/0.2/2元 | 高=0.03/0.3/3元\n\n');
+fprintf('开始预处理 ERP 数据并生成缓存文件...\n');
+fprintf('目标格式: (被试数 N × Bin数 B × 时间点 T × 通道数 C)\n\n');
 
-%% 遍历所有事件类型，提取并缓存数据
-loaded_event = '';
+%% Process each event type
 for e = 1:length(event_types)
     event = event_types{e};
-    fprintf('[%d/%d] 处理事件：%s\n', e, length(event_types), event);
-
-    % 读取被试ERP文件列表
-    erp_list_file = sprintf('%s%s_erp_list_%2d.txt', output_path_root, event, threshold*100);
-    if ~exist(erp_list_file, 'file')
-        warning('ERP列表文件不存在：%s，跳过该事件', erp_list_file);
+    
+    % 查找 ERP 列表文件
+    % 尝试匹配不同的命名格式，确保能找到文件
+    erp_file_list_name = fullfile(output_path_root, [event '_erp_list.txt']);
+    if ~exist(erp_file_list_name, 'file')
+        % 如果找不到，尝试带 threshold 的命名格式
+        erp_file_list_name = sprintf([output_path_root, '%s_erp_list_%d.txt'], event, threshold*100);
+    end
+    
+    if ~exist(erp_file_list_name, 'file')
+        warning('未找到事件 %s 的 ERP 列表文件 (%s)，跳过...', event, erp_file_list_name);
         continue;
     end
-    subject_erp_paths = readlines(erp_list_file);
+    
+    % 读取被试路径
+    subject_erp_paths = readlines(erp_file_list_name);
     subject_erp_paths = subject_erp_paths(subject_erp_paths ~= "");
-    N = length(subject_erp_paths);  % 被试数量
-    fprintf('  找到 %d 个有效被试\n', N);
-
-    % 加载第一个被试的ERP数据，获取维度信息
-    ERP_first = pop_loaderp('filename', char(subject_erp_paths(1)));
-    [C, T, B] = size(ERP_first.bindata);  % 通道数×时间点×bin数
-    if B ~= expected_bins.(event)
-        warning('事件%s：预期%d个bin，实际%d个，请检查edit_event_new.m', event, expected_bins.(event), B);
+    N = numel(subject_erp_paths);
+    
+    if N == 0
+        warning('事件 %s 的列表为空，跳过...', event);
+        continue;
     end
-
-    % 预分配数据矩阵：被试数×bin数×时间点×通道数
+    
+    fprintf('\n[%d/%d] 正在处理事件: %s (%d 个被试)', e, length(event_types), event, N);
+    
+    % 加载第一个被试以确定维度
+    try
+        ERP_first = pop_loaderp('filename', char(subject_erp_paths(1)));
+        [C, T, B] = size(ERP_first.bindata);
+    catch
+        warning('无法加载被试数据: %s', subject_erp_paths(1));
+        continue;
+    end
+    
+    % 验证 Bin 数量是否符合预期
+    if B ~= expected_bins.(event)
+        fprintf('\n  注意: 事件 %s 预期 %d 个 Bin，实际发现 %d 个。将按实际数量缓存。', ...
+            event, expected_bins.(event), B);
+    end
+    
+    % 预分配矩阵 (N x B x T x C)
     data = nan(N, B, T, C);
-
-    % 提取所有被试的bindata
+    
+    % 循环提取所有被试的 bindata
+    fprintf('\n  进度: ');
     for i = 1:N
-        ERP = pop_loaderp('filename', char(subject_erp_paths(i)));
-        data(i, :, :, :) = permute(ERP.bindata, [3, 2, 1]);  % 维度重排：C×T×B → B×T×C
+        try
+            ERP = pop_loaderp('filename', char(subject_erp_paths(i)));
+            % ERP.bindata 原始维度是 [通道 C x 时间 T x Bin B]
+            % 转置为 [Bin B x 时间 T x 通道 C] 并放入大矩阵
+            data(i, :, :, :) = permute(ERP.bindata, [3, 2, 1]);
+        catch
+            fprintf('\n  错误: 无法读取第 %d 个被试 (%s)', i, subject_erp_paths(i));
+        end
         
-        % 打印进度
         if mod(i, 20) == 0 || i == N
-            fprintf('  已加载 %d/%d 被试\n', i, N);
+            fprintf('%d..', i);
         end
     end
-
-    % 保存缓存文件
-    mat_file = sprintf('%s%s_data.mat', output_path_root, event);
-    save(mat_file, 'data', '-v7.3');
-    fprintf('  缓存文件已保存：%s（大小：%.1f MB）\n\n', mat_file, whos('-file', mat_file, 'data').bytes/1e6);
-
-    clear ERP ERP_first data;
+    
+    % 保存为 .mat 文件
+    % 同时保存在 output 和 result 文件夹以备 plot_gerp 调用
+    mat_filename = fullfile(output_path_root, [event '_data.mat']);
+    save(mat_filename, 'data', '-v7.3');
+    
+    % 复制一份到 result 文件夹作为双保险
+    save(fullfile(result_path_root, [event '_data.mat']), 'data', '-v7.3');
+    
+    fprintf('\n  完成! 缓存保存至: %s\n', mat_filename);
+    
+    clear data ERP ERP_first;
 end
 
-fprintf('预处理完成！请运行 plot_gerp_new.m 生成ERP图\n');
+fprintf('\n所有事件预处理完毕！现在可以运行 plot_gerp.m 生成图表了。\n');

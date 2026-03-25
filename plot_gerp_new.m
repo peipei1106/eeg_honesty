@@ -30,61 +30,61 @@ figure_specs = {
     % 1. Prediction 全条件 (1条线)
     'prediction', [1 2 3], ones(1,3)/3, 1, 'GERP_prediction_全条件.png', {'全条件总平均'};
     % 2. Prediction 低、中、高金额 (3条线同图)
-    'prediction', [1; 2; 3], [1; 1; 1], [1 2 3], 'GERP_prediction_位阶对比.png', {'低位阶','中位阶','高位阶'};
+    'prediction', [], [], [1 2 3], 'GERP_prediction_位阶对比.png', {'低位阶','中位阶','高位阶'};
     
     % === 二、Outcome (12 Bins: 1-3正正, 4-6正误, 7-9反正, 10-12反误) ===
     % 1. Outcome 全条件 (1条线)
     'outcome', [1:12], ones(1,12)/12, 1, 'GERP_outcome_全条件.png', {'全条件总平均'};
     % 2. Outcome 低、中、高金额 (3条线同图)
-    'outcome', [1 4 7 10; 2 5 8 11; 3 6 9 12], [0.25*ones(3,4)], [1 2 3], 'GERP_outcome_位阶对比.png', {'低位阶','中位阶','高位阶'};
+    'outcome', [1 4 7 10; 2 5 8 11; 3 6 9 12], [ones(3,4)/4], [1 2 3], 'GERP_outcome_位阶对比.png', {'低位阶','中位阶','高位阶'};
     % 3. Outcome 正面、反面 (2条线同图)
     'outcome', [1:6; 7:12], [ones(2,6)/6], [1 2], 'GERP_outcome_正面对比.png', {'正面','反面'};
     % 4. Outcome 位阶结果细分 (6条线同图)
-    'outcome', [1 7; 2 8; 3 9; 4 10; 5 11; 6 12], [0.5*ones(6,2)], [1:6], 'GERP_outcome_位阶结果细分.png', {'低正确','中正确','高正确','低错误','中错误','高错误'};
+    'outcome', [1 7; 2 8; 3 9; 4 10; 5 11; 6 12], [ones(6,2)/2], [1:6], 'GERP_outcome_位阶结果细分.png', {'低正确','中正确','高正确','低错误','中错误','高错误'};
     % 5. Outcome 正确、错误 (2条线同图)
     'outcome', [1 2 3 7 8 9; 4 5 6 10 11 12], [ones(2,6)/6], [1 2], 'GERP_outcome_正确错误对比.png', {'正确','错误'};
     % 6. Outcome 正反细分对比 (4条线同图)
     'outcome', [1 2 3; 4 5 6; 7 8 9; 10 11 12], [ones(4,3)/3], [1 2 3 4], 'GERP_outcome_正反细分对比.png', {'正面正确','正面错误','反面正确','反面错误'};
     % 7-9. 各项位阶内部对比 (2条线同图)
-    'outcome', [1 7; 4 10], [0.5 0.5; 0.5 0.5], [1 2], 'GERP_outcome_低位阶对比.png', {'低正确','低错误'};
-    'outcome', [2 8; 5 11], [0.5 0.5; 0.5 0.5], [1 2], 'GERP_outcome_中位阶对比.png', {'中正确','中错误'};
-    'outcome', [3 9; 6 12], [0.5 0.5; 0.5 0.5], [1 2], 'GERP_outcome_高位阶对比.png', {'高正确','高错误'};
+    'outcome', [1 7; 4 10], [ones(2,2)/2], [1 2], 'GERP_outcome_低位阶对比.png', {'低正确','低错误'};
+    'outcome', [2 8; 5 11], [ones(2,2)/2], [1 2], 'GERP_outcome_中位阶对比.png', {'中正确','中错误'};
+    'outcome', [3 9; 6 12], [ones(2,2)/2], [1 2], 'GERP_outcome_高位阶对比.png', {'高正确','高错误'};
 
     % === 三、Decision (6 Bins: 1-3正确, 4-6错误) ===
     'decision', [1:6], ones(1,6)/6, 1, 'GERP_decision_全条件.png', {'全条件'};
-    'decision', [1 4; 2 5; 3 6], [0.5 0.5; 0.5 0.5; 0.5 0.5], [1 2 3], 'GERP_decision_位阶对比.png', {'低位阶','中位阶','高位阶'};
-    'decision', [1; 2; 3; 4; 5; 6], ones(6,1), [1:6], 'GERP_decision_位阶结果细分.png', {'低正确','中正确','高正确','低错误','中错误','高错误'};
+    'decision', [1 4; 2 5; 3 6], [ones(3,2)/2], [1 2 3], 'GERP_decision_位阶对比.png', {'低位阶','中位阶','高位阶'};
+    'decision', [], [], [1:6], 'GERP_decision_位阶结果细分.png', {'低正确','中正确','高正确','低错误','中错误','高错误'};
     'decision', [1 2 3; 4 5 6], [ones(2,3)/3], [1 2], 'GERP_decision_正确错误.png', {'正确','错误'};
-    'decision', [1; 4], [1; 1], [1 2], 'GERP_decision_低位阶对比.png', {'低正确','低错误'};
-    'decision', [2; 5], [1; 1], [1 2], 'GERP_decision_中位阶对比.png', {'中正确','中错误'};
-    'decision', [3; 6], [1; 1], [1 2], 'GERP_decision_高位阶对比.png', {'高正确','高错误'};
+    'decision', [], [], [1 4], 'GERP_decision_低位阶对比.png', {'低正确','低错误'};
+    'decision', [], [], [2 5], 'GERP_decision_中位阶对比.png', {'中正确','中错误'};
+    'decision', [], [], [3 6], 'GERP_decision_高位阶对比.png', {'高正确','高错误'};
 
     % === 四、Response (6 Bins) ===
     'response', [1:6], ones(1,6)/6, 1, 'GERP_response_全条件.png', {'全条件'};
-    'response', [1 4; 2 5; 3 6], [0.5 0.5; 0.5 0.5; 0.5 0.5], [1 2 3], 'GERP_response_位阶对比.png', {'低位阶','中位阶','高位阶'};
+    'response', [1 4; 2 5; 3 6], [ones(3,2)/2], [1 2 3], 'GERP_response_位阶对比.png', {'低位阶','中位阶','高位阶'};
     'response', [1 2 3; 4 5 6], [ones(2,3)/3], [1 2], 'GERP_response_正确错误.png', {'正确','错误'};
-    'response', [1; 2; 3; 4; 5; 6], ones(6,1), [1:6], 'GERP_response_位阶结果细分.png', {'低正确','中正确','高正确','低错误','中错误','高错误'};
-    'response', [1; 4], [1; 1], [1 2], 'GERP_response_低位阶对比.png', {'低正确','低错误'};
-    'response', [2; 5], [1; 1], [1 2], 'GERP_response_中位阶对比.png', {'中正确','中错误'};
-    'response', [3; 6], [1; 1], [1 2], 'GERP_response_高位阶对比.png', {'高正确','高错误'};
+    'response', [], [], [1:6], 'GERP_response_位阶结果细分.png', {'低正确','中正确','高正确','低错误','中错误','高错误'};
+    'response', [], [], [1 4], 'GERP_response_低位阶对比.png', {'低正确','低错误'};
+    'response', [], [], [2 5], 'GERP_response_中位阶对比.png', {'中正确','中错误'};
+    'response', [], [], [3 6], 'GERP_response_高位阶对比.png', {'高正确','高错误'};
 
     % === 五、Feedback (6 Bins: 1-3收益, 4-6损失) ===
     'feedback', [1:6], ones(1,6)/6, 1, 'GERP_feedback_全条件.png', {'全条件'};
-    'feedback', [1 4; 2 5; 3 6], [0.5 0.5; 0.5 0.5; 0.5 0.5], [1 2 3], 'GERP_feedback_位阶对比.png', {'低位阶','中位阶','高位阶'};
+    'feedback', [1 4; 2 5; 3 6], [ones(3,2)/2], [1 2 3], 'GERP_feedback_位阶对比.png', {'低位阶','中位阶','高位阶'};
     'feedback', [1 2 3; 4 5 6], [ones(2,3)/3], [1 2], 'GERP_feedback_收益损失.png', {'收益','损失'};
-    'feedback', [1; 2; 3; 4; 5; 6], ones(6,1), [1:6], 'GERP_feedback_位阶结果细分.png', {'低收益','中收益','高收益','低损失','中损失','高损失'};
-    'feedback', [1; 4], [1; 1], [1 2], 'GERP_feedback_低位阶对比.png', {'低收益','低损失'};
-    'feedback', [2; 5], [1; 1], [1 2], 'GERP_feedback_中位阶对比.png', {'中收益','中损失'};
-    'feedback', [3; 6], [1; 1], [1 2], 'GERP_feedback_高位阶对比.png', {'高收益','高损失'};
+    'feedback', [], [], [1:6], 'GERP_feedback_位阶结果细分.png', {'低收益','中收益','高收益','低损失','中损失','高损失'};
+    'feedback', [], [], [1 4], 'GERP_feedback_低位阶对比.png', {'低收益','低损失'};
+    'feedback', [], [], [2 5], 'GERP_feedback_中位阶对比.png', {'中收益','中损失'};
+    'feedback', [], [], [3 6], 'GERP_feedback_高位阶对比.png', {'高收益','高损失'};
 
     % === 六、Ending (6 Bins) ===
     'ending', [1:6], ones(1,6)/6, 1, 'GERP_ending_全条件.png', {'全条件'};
-    'ending', [1 4; 2 5; 3 6], [0.5 0.5; 0.5 0.5; 0.5 0.5], [1 2 3], 'GERP_ending_位阶对比.png', {'低位阶','中位阶','高位阶'};
+    'ending', [1 4; 2 5; 3 6], [ones(3,2)/2], [1 2 3], 'GERP_ending_位阶对比.png', {'低位阶','中位阶','高位阶'};
     'ending', [1 2 3; 4 5 6], [ones(2,3)/3], [1 2], 'GERP_ending_收益损失.png', {'收益','损失'};
-    'ending', [1; 2; 3; 4; 5; 6], ones(6,1), [1:6], 'GERP_ending_位阶结果细分.png', {'低收益','中收益','高收益','低损失','中损失','高损失'};
-    'ending', [1; 4], [1; 1], [1 2], 'GERP_ending_低位阶对比.png', {'低收益','低损失'};
-    'ending', [2; 5], [1; 1], [1 2], 'GERP_ending_中位阶对比.png', {'中收益','中损失'};
-    'ending', [3; 6], [1; 1], [1 2], 'GERP_ending_高位阶对比.png', {'高收益','高损失'};
+    'ending', [], [], [1:6], 'GERP_ending_位阶结果细分.png', {'低收益','中收益','高收益','低损失','中损失','高损失'};
+    'ending', [], [], [1 4], 'GERP_ending_低位阶对比.png', {'低收益','低损失'};
+    'ending', [], [], [2 5], 'GERP_ending_中位阶对比.png', {'中收益','中损失'};
+    'ending', [], [], [3 6], 'GERP_ending_高位阶对比.png', {'高收益','高损失'};
 };
 %% Main loop: process each figure specification
 loaded_event = '';

@@ -164,7 +164,7 @@ for sub = start_sub:end_sub
     for e = 1:length(event_types)
         event = event_types{e};
 
-        EEG_event = edit_event_new(EEG, event);
+        EEG_event = edit_event(EEG, event);
         EEG_event = extract_erp(EEG_event, sub_id, event, latency);
 
         % save EEG sets

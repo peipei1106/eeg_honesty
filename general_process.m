@@ -161,10 +161,10 @@ for sub = start_sub:end_sub
     % extract ERP epochs for each event type, without baseline correction
     latency = [-500, 1000]; % in milliseconds
     baseline_window = [-500, 0]; % in milliseconds
-    for e = 1%:length(event_types)
+    for e = 1:length(event_types)
         event = event_types{e};
 
-        EEG_event = edit_event(EEG, event);
+        EEG_event = edit_event_new(EEG, event);
         EEG_event = extract_erp(EEG_event, sub_id, event, latency);
 
         % save EEG sets

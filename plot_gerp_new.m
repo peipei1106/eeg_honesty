@@ -16,7 +16,7 @@
 %% Plotting configuration
 threshold = 0.5;
 output_path_root = './output/';
-result_path_root = './result/';
+result_path_root = './result/new/';
 channels = {'Fz', 'FCz', 'Cz', 'CPz', 'Pz', 'Oz', 'POz'};
 toi = [-200 1000];
 
@@ -44,7 +44,7 @@ figure_specs = {
     % 5. Outcome 正确、错误 (2条线同图)
     'outcome', [1 2 3 7 8 9; 4 5 6 10 11 12], [ones(2,6)/6], [1 2], 'GERP_outcome_正确错误对比.png', {'正确','错误'};
     % 6. Outcome 正反细分对比 (4条线同图)
-    'outcome', [1 2 3; 4 5 6; 7 8 9; 10 12 12], [ones(4,3)/3], [1 2 3 4], 'GERP_outcome_正反细分对比.png', {'正面正确','正面错误','反面正确','反面错误'};
+    'outcome', [1 2 3; 4 5 6; 7 8 9; 10 11 12], [ones(4,3)/3], [1 2 3 4], 'GERP_outcome_正反细分对比.png', {'正面正确','正面错误','反面正确','反面错误'};
     % 7-9. 各项位阶内部对比 (2条线同图)
     'outcome', [1 7; 4 10], [0.5 0.5; 0.5 0.5], [1 2], 'GERP_outcome_低位阶对比.png', {'低正确','低错误'};
     'outcome', [2 8; 5 11], [0.5 0.5; 0.5 0.5], [1 2], 'GERP_outcome_中位阶对比.png', {'中正确','中错误'};
@@ -182,7 +182,7 @@ function [idx_mat, w_mat, n_comp] = normalize_comp_shape(bin_indices, weights)
 end
 
 function plot_GERP_figure(GERP, event, channels, bin_list, toi, figure_name)
-    result_path_root = './result/';
+    result_path_root = './result/new/';
     chan_indices = nan(1, numel(channels));
     for ch = 1:numel(channels)
         idx = find(strcmpi({GERP.chanlocs.labels}, channels{ch}));

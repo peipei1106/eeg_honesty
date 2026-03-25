@@ -1,4 +1,4 @@
-function EEG = edit_event(EEG, event)
+function EEG = edit_event_new(EEG, event)
 n_events = length(EEG.event);
 event_list = nan(1, n_events);
 
